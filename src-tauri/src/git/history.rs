@@ -35,6 +35,9 @@ pub struct HistoryPage {
     pub commits: Vec<HistoryRow>,
     /// Whether a page follows this one.
     pub has_more: bool,
+    /// How many commits a search matches on all its pages; `None` without
+    /// text, where counting would walk the whole history.
+    pub match_count: Option<usize>,
 }
 
 /// What a row of the history stands for.
@@ -162,6 +165,7 @@ fn unfiltered_page(
     Ok(HistoryPage {
         commits: rows,
         has_more,
+        match_count: None,
     })
 }
 
@@ -248,10 +252,12 @@ fn search_page(
     let by_author = search(git, dir, refs, &format!("--author={text}"))?;
     let found = merge_matches(named, by_message, by_author);
     let (shas, has_more) = page_of(&found, skip);
+    let match_count = Some(found.len());
     if shas.is_empty() {
         return Ok(HistoryPage {
             commits: Vec::new(),
             has_more,
+            match_count,
         });
     }
     // Lists the commits as given, in the order given, without their
@@ -265,6 +271,7 @@ fn search_page(
             .map(HistoryRow::commit)
             .collect(),
         has_more,
+        match_count,
     })
 }
 
@@ -499,11 +506,12 @@ mod tests {
         let page = HistoryPage {
             commits: Vec::new(),
             has_more: true,
+            match_count: Some(201),
         };
 
         assert_eq!(
             serde_json::to_value(page).unwrap(),
-            serde_json::json!({ "commits": [], "hasMore": true })
+            serde_json::json!({ "commits": [], "hasMore": true, "matchCount": 201 })
         );
     }
 
@@ -568,7 +576,15 @@ mod tests {
 
         let first = page(&git(), dir.path(), &everything(), 0).unwrap();
         let second = page(&git(), dir.path(), &everything(), PAGE_SIZE).unwrap();
+        let search = filter(true, true, "commit");
+        let found = page(&git(), dir.path(), &search, 0).unwrap();
+        let found_next = page(&git(), dir.path(), &search, PAGE_SIZE).unwrap();
 
+        // A search counts its matches past the page it reads.
+        assert_eq!(found.commits.len(), PAGE_SIZE);
+        assert_eq!(found.match_count, Some(total));
+        assert_eq!(found_next.match_count, Some(total));
+        assert_eq!(first.match_count, None);
         assert_eq!(first.commits.len(), PAGE_SIZE);
         assert!(first.has_more);
         assert_eq!(
@@ -592,10 +608,12 @@ mod tests {
             empty,
             HistoryPage {
                 commits: Vec::new(),
-                has_more: false
+                has_more: false,
+                match_count: None
             }
         );
         assert!(searched.commits.is_empty());
+        assert_eq!(searched.match_count, Some(0));
     }
 
     #[test]
@@ -722,6 +740,7 @@ mod tests {
         let literal = page(&git(), dir.path(), &filter(false, false, "fix.*parser"), 0).unwrap();
 
         assert_eq!(subjects(&by_text), ["zoe in the subject", "by her"]);
+        assert_eq!(by_text.match_count, Some(2));
         assert_eq!(subjects(&by_email), ["by her"]);
         assert_eq!(subjects(&by_body), ["fix the parser"]);
         assert_eq!(subjects(&by_id), ["unrelated"]);

@@ -24,7 +24,8 @@
     "clear": "Effacer le filtre",
     "remotes": "Branches distantes",
     "tags": "Tags",
-    "searching": "Recherche : graphe masqué."
+    "found_one": "{{formattedCount}} commit trouvé, graphe masqué.",
+    "found_other": "{{formattedCount}} commits trouvés, graphe masqué."
   },
   "refs": {
     "head": "HEAD",

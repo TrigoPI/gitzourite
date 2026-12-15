@@ -45,6 +45,7 @@ import {
   type HistoryHead,
   type RefTip,
 } from "../../domain/refs"
+import { matchParts, shortShaParts } from "../../domain/search-match"
 import {
   isSelected,
   rangeSelection,
@@ -57,6 +58,7 @@ import { GraphCell, PinnedCell } from "./graph-cell"
 import { COMMIT_ROW_GROUP, ROW_HEIGHT, laneColour } from "./graph-geometry"
 import { GraphWidthHandle } from "./graph-width-handle"
 import type { GraphWidthSetting } from "../hooks/use-graph-width"
+import { MatchedText } from "./matched-text"
 import { REF_COLUMN_WIDTH, RefColumn } from "./ref-column"
 import { TruncatedText } from "@/shared/ui/components/truncated-text"
 
@@ -181,6 +183,8 @@ interface CommitListProps {
   readonly commits: readonly CommitSummary[]
   /** Null for a search's flat list. */
   readonly layout: GraphLayout | null
+  /** What the search looks for, lit in each row; blank lights nothing. */
+  readonly searched?: string
   readonly tips: ReadonlyMap<CommitSha, readonly RefTip[]>
   /**
    * The branch each commit's lane belongs to, shown on an unlabelled row
@@ -236,6 +240,7 @@ interface CommitListProps {
 export function CommitList({
   commits,
   layout,
+  searched = "",
   tips,
   laneBranches = NO_LANE_BRANCHES,
   branches = NO_BRANCHES_BY_COMMIT,
@@ -771,10 +776,10 @@ export function CommitList({
                         <span className="sr-only">{`${t("graph.stash")} `}</span>
                       </>
                     )}
-                    <TruncatedText text={commit.subject} />
+                    <MatchedText parts={matchParts(commit.subject, searched)} />
                   </span>
-                  <TruncatedText
-                    text={commit.author.name}
+                  <MatchedText
+                    parts={matchParts(commit.author.name, searched)}
                     className="hidden w-32 shrink-0 text-muted-foreground @2xl:block"
                   />
                   <time
@@ -783,9 +788,10 @@ export function CommitList({
                   >
                     {formatDate(commit.author.date)}
                   </time>
-                  <span className="hidden w-16 shrink-0 font-mono text-xs text-muted-foreground @xl:block">
-                    {shortSha(commit.sha)}
-                  </span>
+                  <MatchedText
+                    parts={shortShaParts(commit.sha, searched)}
+                    className="hidden w-16 shrink-0 font-mono text-xs text-muted-foreground @xl:block"
+                  />
                 </div>
               )
             })}

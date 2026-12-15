@@ -72,6 +72,7 @@ export class MockCommitHistory implements CommitHistory {
     return {
       commits: page.map(summaryOf),
       hasMore: matching.length > skip + MOCK_PAGE_SIZE,
+      matchCount: text === "" ? null : matching.length,
     }
   }
 

@@ -53,8 +53,24 @@ async function typeInFilter(text: string): Promise<HTMLElement> {
   return field
 }
 
+/**
+ * Gives the filter its whole text at once, so one search runs: typed on a
+ * busy machine, every letter can outlast the pause and start its own.
+ */
+async function pasteInFilter(text: string): Promise<HTMLElement> {
+  const field = screen.getByRole("searchbox", { name: "Filtrer les commits" })
+  field.focus()
+  await userEvent.paste(text)
+  return field
+}
+
 async function graph(): Promise<HTMLElement> {
   return screen.findByRole("listbox", { name: "Historique des commits" })
+}
+
+/** The pieces of text shown as what the search matched. */
+function marksIn(list: HTMLElement): (string | null)[] {
+  return [...list.querySelectorAll("mark")].map((mark) => mark.textContent)
 }
 
 describe("HistoryView", () => {
@@ -153,11 +169,59 @@ describe("HistoryView", () => {
     await typeInFilter("vendor the")
 
     expect(
-      await screen.findByText("Recherche : graphe masqué.")
+      await screen.findByText("1 commit trouvé, graphe masqué.")
     ).toBeInTheDocument()
     const rows = within(await graph()).getAllByRole("option")
     expect(rows).toHaveLength(1)
     expect(rows[0]).toHaveTextContent("Vendor the generated GitHub schema")
+  })
+
+  it("counts every match, past the page it lists", async () => {
+    const mocks = instantMocks()
+    const history = renderWithOpen(MOCK_REPOSITORIES.gitzourite, mocks)
+    const text = "example.com"
+    const { matchCount } = await history.history.page(
+      MOCK_REPOSITORIES.gitzourite.path,
+      { remotes: true, tags: true, text },
+      0
+    )
+    await graph()
+
+    await pasteInFilter(text)
+
+    expect(matchCount).toBeGreaterThan(MOCK_PAGE_SIZE)
+    expect(
+      await screen.findByText(
+        `${String(matchCount)} commits trouvés, graphe masqué.`
+      )
+    ).toBeInTheDocument()
+  })
+
+  it("marks the searched text in a match's message", async () => {
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite)
+    await graph()
+    expect(marksIn(await graph())).toEqual([])
+
+    await pasteInFilter("VENDOR the")
+
+    await screen.findByText("1 commit trouvé, graphe masqué.")
+    expect(marksIn(await graph())).toEqual(["Vendor the"])
+  })
+
+  it("marks the searched text in a match's author and id", async () => {
+    renderWithOpen(MOCK_REPOSITORIES.gitzourite)
+    const [newest] = within(await graph()).getAllByRole("option")
+    const sha = newest?.dataset["commit"]
+    if (sha === undefined) throw new Error("fixture")
+
+    const field = await pasteInFilter("camille")
+    await screen.findByText(/commits trouvés/)
+    expect(new Set(marksIn(await graph()))).toEqual(new Set(["Camille"]))
+
+    await userEvent.clear(field)
+    await pasteInFilter(sha.slice(0, 5))
+    await screen.findByText("1 commit trouvé, graphe masqué.")
+    expect(marksIn(await graph())).toEqual([sha.slice(0, 5)])
   })
 
   it("says when nothing matches, and clears the filter", async () => {

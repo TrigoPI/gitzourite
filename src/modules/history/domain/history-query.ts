@@ -23,4 +23,6 @@ export interface HistoryPage {
   readonly commits: readonly CommitSummary[]
   /** Whether a page follows this one. */
   readonly hasMore: boolean
+  /** How many commits a search matches on all its pages; null without one. */
+  readonly matchCount: number | null
 }
