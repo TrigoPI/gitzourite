@@ -120,6 +120,7 @@ function fakeRust(): void {
       return {
         commits: matching.slice(skip, skip + PAGE_SIZE),
         hasMore: matching.length > skip + PAGE_SIZE,
+        matchCount: searched === "" ? null : matching.length,
       }
     }
     return tauriRejection(`command ${command} not found`)
@@ -154,7 +155,7 @@ describeCommitHistoryContract(() => {
 
 describe("TauriCommitHistory", () => {
   it("sends the repository, the filter and the offset to history_page", async () => {
-    const calls = rustAnswers({ commits: [], hasMore: false })
+    const calls = rustAnswers({ commits: [], hasMore: false, matchCount: null })
 
     await new TauriCommitHistory().page(
       repositoryPath(CANOPEE),
@@ -175,7 +176,11 @@ describe("TauriCommitHistory", () => {
   })
 
   it("reads the dates as Unix seconds", async () => {
-    rustAnswers({ commits: [commit(1, "Root")], hasMore: false })
+    rustAnswers({
+      commits: [commit(1, "Root")],
+      hasMore: false,
+      matchCount: null,
+    })
 
     const page = await new TauriCommitHistory().page(
       repositoryPath(CANOPEE),
@@ -188,7 +193,7 @@ describe("TauriCommitHistory", () => {
   })
 
   it("throws invalid-response for a malformed payload", async () => {
-    rustAnswers({ commits: [{ sha: 7 }], hasMore: "no" })
+    rustAnswers({ commits: [{ sha: 7 }], hasMore: "no", matchCount: null })
 
     await expect(
       new TauriCommitHistory().page(

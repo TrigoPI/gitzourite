@@ -116,12 +116,37 @@ export function describeCommitHistoryContract(
       expect(page.commits.map(({ sha }) => sha)).toContain(search.sha)
     })
 
+    it("counts every match of a search, whichever page is read", async () => {
+      const { history, repository, search } = createFixture()
+      const query = { ...DEFAULT_HISTORY_QUERY, text: search.text }
+
+      const first = await history.page(repository, query, 0)
+      const past = await history.page(repository, query, first.commits.length)
+
+      expect(first.hasMore).toBe(false)
+      expect(first.matchCount).toBe(first.commits.length)
+      expect(past).toEqual({
+        commits: [],
+        hasMore: false,
+        matchCount: first.commits.length,
+      })
+    })
+
+    it("counts nothing when it is not a search", async () => {
+      const { history, repository } = createFixture()
+
+      const page = await history.page(repository, DEFAULT_HISTORY_QUERY, 0)
+
+      expect(page.matchCount).toBeNull()
+    })
+
     it("reads no commit in a repository that has none", async () => {
       const { history, empty } = createFixture()
 
       expect(await history.page(empty, DEFAULT_HISTORY_QUERY, 0)).toEqual({
         commits: [],
         hasMore: false,
+        matchCount: null,
       })
     })
 

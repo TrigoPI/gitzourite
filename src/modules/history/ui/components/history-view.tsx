@@ -250,9 +250,11 @@ function LoadedHistory({
   focusRequest,
   nextPage,
 }: LoadedHistoryProps) {
-  const { t } = useTranslation("history")
+  const { t, i18n } = useTranslation("history")
   const graphWidth = useGraphWidth()
   const searching = isSearch(query)
+  // Every page of a search says how many commits it matches in all.
+  const matchCount = pages[0]?.matchCount ?? null
   // Laid out again only when a page arrives, not on every selection.
   const { commits, layout } = useMemo(() => {
     const loaded = pages.flatMap((page) => page.commits)
@@ -295,9 +297,17 @@ function LoadedHistory({
   )
   return (
     <>
-      {searching && (
-        <p className="shrink-0 border-b px-3 py-1 text-xs text-muted-foreground">
-          {t("filter.searching")}
+      {matchCount !== null && (
+        <p
+          role="status"
+          className="shrink-0 border-b px-3 py-1 text-xs text-muted-foreground"
+        >
+          {t("filter.found", {
+            count: matchCount,
+            formattedCount: new Intl.NumberFormat(i18n.language).format(
+              matchCount
+            ),
+          })}
         </p>
       )}
       {refs.isError && (
@@ -319,6 +329,7 @@ function LoadedHistory({
       <CommitList
         commits={commits}
         layout={layout}
+        searched={query.text}
         tips={tips}
         laneBranches={laneBranches}
         branches={branches}

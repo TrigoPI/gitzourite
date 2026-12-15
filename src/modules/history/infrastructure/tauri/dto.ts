@@ -28,6 +28,7 @@ export type CommitSummaryDto = z.infer<typeof commitSummaryDto>
 export const historyPageDto = z.object({
   commits: z.array(commitSummaryDto),
   hasMore: z.boolean(),
+  matchCount: z.number().int().nullable(),
 })
 
 export type HistoryPageDto = z.infer<typeof historyPageDto>

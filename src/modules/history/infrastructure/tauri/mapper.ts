@@ -53,7 +53,11 @@ function commitFromDto(dto: CommitSummaryDto): CommitSummary {
 
 /** Throws MalformedAnswer for a malformed sha. */
 export function historyPageFromDto(dto: HistoryPageDto): HistoryPage {
-  return { commits: dto.commits.map(commitFromDto), hasMore: dto.hasMore }
+  return {
+    commits: dto.commits.map(commitFromDto),
+    hasMore: dto.hasMore,
+    matchCount: dto.matchCount,
+  }
 }
 
 function headFromDto(head: RepositoryRefsDto["head"]): HistoryHead {
