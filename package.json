@@ -2,7 +2,7 @@
   "name": "gitzourite",
   "description": "GitZourite: a desktop Git client with a history graph, branches, merges, cherry-picks and GitHub pull requests.",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
