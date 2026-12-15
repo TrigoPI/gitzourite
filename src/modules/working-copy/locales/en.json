@@ -2,7 +2,10 @@
   "wip": {
     "title": "// WIP",
     "summary_one": "{{formattedCount}} file changed",
-    "summary_other": "{{formattedCount}} files changed"
+    "summary_other": "{{formattedCount}} files changed",
+    "menu": "Work in progress actions",
+    "discardAll": "Discard all changes…",
+    "running": "An operation on the changes is running."
   },
   "panel": {
     "label": "Work in progress",

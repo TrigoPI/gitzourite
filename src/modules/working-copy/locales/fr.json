@@ -2,7 +2,10 @@
   "wip": {
     "title": "// WIP",
     "summary_one": "{{formattedCount}} fichier modifié",
-    "summary_other": "{{formattedCount}} fichiers modifiés"
+    "summary_other": "{{formattedCount}} fichiers modifiés",
+    "menu": "Actions sur les modifications en cours",
+    "discardAll": "Jeter toutes les modifications…",
+    "running": "Une opération sur les modifications est en cours."
   },
   "panel": {
     "label": "Modifications en cours",

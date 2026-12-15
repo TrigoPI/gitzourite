@@ -239,6 +239,46 @@ describe("StagingPanel", () => {
       expect(await wipRow()).toHaveAttribute("aria-selected", "true")
     })
   })
+  it("stashes every change from the work in progress's menu", async () => {
+    renderWith(canopee)
+
+    fireEvent.contextMenu(await wipRow())
+    const menu = await screen.findByRole("menu", {
+      name: "Actions sur les modifications en cours",
+    })
+    await userEvent.click(
+      within(menu).getByRole("menuitem", { name: "Stash des modifications" })
+    )
+
+    await waitFor(() => {
+      expect(
+        within(
+          screen.getByRole("listbox", { name: "Historique des commits" })
+        ).queryByRole("option", { name: /^\/\/ WIP/ })
+      ).not.toBeInTheDocument()
+    })
+  })
+
+  it("asks before discarding every change from the work in progress's menu", async () => {
+    renderWith(canopee)
+
+    fireEvent.contextMenu(await wipRow())
+    const menu = await screen.findByRole("menu", {
+      name: "Actions sur les modifications en cours",
+    })
+    await userEvent.click(
+      within(menu).getByRole("menuitem", {
+        name: "Jeter toutes les modifications…",
+      })
+    )
+
+    expect(
+      await screen.findByRole("alertdialog", {
+        name: "Jeter toutes les modifications ?",
+      })
+    ).toBeInTheDocument()
+  })
+
   it("discards one file's unstaged change once confirmed, and keeps what is staged of it", async () => {
     renderWith(canopee)
     const panel = await openStaging()

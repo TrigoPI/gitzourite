@@ -1,5 +1,7 @@
 import { createContext, useContext, type ReactElement } from "react"
 
+import type { MenuEntry } from "../lib/menu-action"
+
 /**
  * A row a module pins above the commits of the graph, as the working
  * copy's work in progress: the graph lists it, selects it like a commit,
@@ -22,6 +24,10 @@ export interface GraphPinnedRow {
   readonly summary: string
   /** What the detail panel shows while it is selected. */
   readonly detailPanel: ReactElement
+  /** How its context menu is named. */
+  readonly menuLabel: string
+  /** Its context menu in the graph; none opens while it is empty. */
+  readonly menuEntries: readonly MenuEntry[]
 }
 
 const NO_ROWS: readonly GraphPinnedRow[] = []

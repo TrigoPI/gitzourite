@@ -8,6 +8,7 @@ import { useStashDiffDetailPanel } from "./ui/hooks/use-stash-diff-detail-panel"
 import { useStashesInGraph } from "./ui/hooks/use-graph-stashes"
 import { useStashesPalette } from "./ui/hooks/use-stashes-palette"
 import { useStashesRefresh } from "./ui/hooks/use-stashes"
+import { useStashesWipMenuActions } from "./ui/hooks/use-stashes-wip-menu-actions"
 import { StashDiffPage } from "./ui/pages/stash-diff-page"
 
 export const stashesModule: GitZouriteModule = {
@@ -28,4 +29,5 @@ export const stashesModule: GitZouriteModule = {
   useRefresh: useStashesRefresh,
   SidebarSection: StashesSection,
   useGraphStashes: useStashesInGraph,
+  useWorkInProgressMenuActions: useStashesWipMenuActions,
 }

@@ -18,6 +18,9 @@
     "drop": "Supprimer…",
     "running": "Une opération de stash est en cours."
   },
+  "wipMenu": {
+    "stash": "Stash des modifications"
+  },
   "palette": {
     "heading": "Stashes",
     "stash": "Mettre les modifications de côté (stash)",

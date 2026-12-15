@@ -11,6 +11,7 @@ import {
 } from "react"
 import { useTranslation } from "react-i18next"
 
+import { assertNever } from "@/shared/domain"
 import { ContextMenuActions } from "@/shared/ui/components/context-menu-actions"
 import { Button } from "@/shared/ui/components/ui/button"
 import {
@@ -91,6 +92,7 @@ function pinnedKey(id: string): RowKey {
 type MenuTarget =
   | { readonly kind: "commits"; readonly commits: readonly CommitSummary[] }
   | { readonly kind: "stash"; readonly stash: GraphStash }
+  | { readonly kind: "pinned"; readonly row: GraphPinnedRow }
 
 const NO_STASH = (): GraphStash | null => null
 
@@ -418,7 +420,10 @@ export function CommitList({
   // A menu the keyboard opens shows the selection, wherever it stands.
   const openedByKeyboard = useRef(false)
   const openMenuFromKeyboard = () => {
-    if (selection === null || selectedCommit === -1) {
+    if (
+      selectedPinned === null &&
+      (selection === null || selectedCommit === -1)
+    ) {
       return
     }
     const list = scroller.current
@@ -501,18 +506,31 @@ export function CommitList({
   // What the open menu acts on, read when it opened: a later change of
   // selection does not change what an entry was shown for.
   const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null)
-  const entriesOf = (target: MenuTarget): readonly MenuEntry[] =>
-    target.kind === "stash"
-      ? target.stash.menuEntries
-      : contributed(menuSubjectOf(target.commits, branches, tags, head))
+  const entriesOf = (target: MenuTarget): readonly MenuEntry[] => {
+    switch (target.kind) {
+      case "stash":
+        return target.stash.menuEntries
+      case "pinned":
+        return target.row.menuEntries
+      case "commits":
+        return contributed(menuSubjectOf(target.commits, branches, tags, head))
+      default:
+        return assertNever(target)
+    }
+  }
   const menuActions = menuTarget === null ? [] : entriesOf(menuTarget)
 
   /**
    * What a right click acts on: the commits selected, or the row alone.
    * A stash is no commit to act on: alone, its own menu opens; among
-   * commits, it is left out.
+   * commits, it is left out. A pinned row's own menu opens on it alone,
+   * which it selects.
    */
   const menuTargetAt = (target: EventTarget): MenuTarget | null => {
+    const pinned = pinnedRowAt(target)
+    if (pinned !== null) {
+      return { kind: "pinned", row: pinned }
+    }
     const picked = rowsAt(target) ?? []
     const commitsOnly = picked.filter(({ kind }) => kind === "commit")
     if (commitsOnly.length > 0) {
@@ -522,6 +540,27 @@ export function CommitList({
     const stash =
       picked.length === 1 && only !== undefined ? stashOf(only.sha) : null
     return stash === null ? null : { kind: "stash", stash }
+  }
+  const pinnedRowAt = (target: EventTarget): GraphPinnedRow | null => {
+    if (openedByKeyboard.current) {
+      if (selectedPinned === null) {
+        return null
+      }
+      openedByKeyboard.current = false
+      return pinnedRows.find(({ id }) => id === selectedPinned) ?? null
+    }
+    const element =
+      target instanceof Element ? target.closest("[data-pinned]") : null
+    const index = pinnedRows.findIndex(
+      ({ id }) => id === element?.getAttribute("data-pinned")
+    )
+    const row = pinnedRows[index]
+    if (row === undefined) {
+      return null
+    }
+    setPicked(null)
+    ask(index)
+    return row
   }
   const rowsAt = (target: EventTarget): readonly CommitSummary[] | null => {
     if (openedByKeyboard.current) {
@@ -581,8 +620,8 @@ export function CommitList({
           onKeyDown={onKeyDown}
           onContextMenu={(event) => {
             const target = menuTargetAt(event.target)
-            // A pinned row, the space below the rows, or a menu with nothing
-            // in it: no menu, and not the webview's either.
+            // The space below the rows, or a menu with nothing in it: no
+            // menu, and not the webview's either.
             if (target === null || entriesOf(target).length === 0) {
               event.preventDefault()
               event.preventBaseUIHandler()
@@ -609,6 +648,7 @@ export function CommitList({
                   <div
                     key={pinnedKey(pinned.id)}
                     id={optionId(item.index)}
+                    data-pinned={pinned.id}
                     role="option"
                     // Read as one phrase, not as the two pieces laid out apart.
                     aria-label={`${pinned.title} ${pinned.summary}`}
@@ -757,7 +797,9 @@ export function CommitList({
               ? undefined
               : menuTarget.kind === "stash"
                 ? menuTarget.stash.label
-                : menuLabel(menuTarget.commits, t)
+                : menuTarget.kind === "pinned"
+                  ? menuTarget.row.menuLabel
+                  : menuLabel(menuTarget.commits, t)
           }
           className="min-w-52"
         >

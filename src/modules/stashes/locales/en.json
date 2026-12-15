@@ -18,6 +18,9 @@
     "drop": "Drop…",
     "running": "A stash operation is running."
   },
+  "wipMenu": {
+    "stash": "Stash all changes"
+  },
   "palette": {
     "heading": "Stashes",
     "stash": "Stash the changes",

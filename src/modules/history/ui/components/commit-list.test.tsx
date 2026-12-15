@@ -68,6 +68,8 @@ const WIP = {
   title: "// WIP",
   summary: "3 changed files",
   detailPanel: createElement("p", null, "staging"),
+  menuLabel: "Work in progress actions",
+  menuEntries: [],
 }
 
 describe("CommitList", () => {
@@ -482,6 +484,82 @@ describe("CommitList's stash rows", () => {
     const menu = await screen.findByRole("menu", { name: "stash@{0}" })
     await userEvent.click(within(menu).getByRole("menuitem", { name: "Pop" }))
     expect(pop).toHaveBeenCalledOnce()
+  })
+})
+
+describe("CommitList's pinned row menu", () => {
+  function renderWithPinnedMenu(selectedPinned: string | null) {
+    const stash = vi.fn()
+    const onSelectPinned = vi.fn()
+    giveElementsASize()
+    render(
+      <CommitList
+        {...LIST_PROPS}
+        selected={selectedPinned === null ? sha(1) : null}
+        selectedPinned={selectedPinned}
+        onSelect={vi.fn()}
+        onSelectPinned={onSelectPinned}
+        pinnedRows={[
+          {
+            ...WIP,
+            menuEntries: [
+              {
+                kind: "action",
+                id: "test:stash",
+                label: "Stash",
+                icon: CherryIcon,
+                disabledReason: null,
+                run: stash,
+              },
+            ],
+          },
+        ]}
+      />
+    )
+    return { stash, onSelectPinned }
+  }
+
+  it("opens the pinned row's own menu on a right click, and selects it", async () => {
+    const { stash, onSelectPinned } = renderWithPinnedMenu(null)
+
+    fireEvent.contextMenu(screen.getByRole("option", { name: /^\/\/ WIP/ }))
+
+    const menu = await screen.findByRole("menu", {
+      name: "Work in progress actions",
+    })
+    expect(onSelectPinned).toHaveBeenCalledWith("wip")
+    await userEvent.click(within(menu).getByRole("menuitem", { name: "Stash" }))
+    expect(stash).toHaveBeenCalledOnce()
+  })
+
+  it("opens it from the keyboard while the pinned row is selected", async () => {
+    renderWithPinnedMenu("wip")
+
+    fireEvent.keyDown(screen.getByRole("listbox"), {
+      key: "F10",
+      shiftKey: true,
+    })
+
+    expect(
+      await screen.findByRole("menu", { name: "Work in progress actions" })
+    ).toBeInTheDocument()
+  })
+
+  it("opens no menu on a pinned row with no entries", () => {
+    giveElementsASize()
+    render(
+      <CommitList
+        {...LIST_PROPS}
+        selected={sha(1)}
+        onSelect={vi.fn()}
+        pinnedRows={[WIP]}
+        onSelectPinned={vi.fn()}
+      />
+    )
+
+    fireEvent.contextMenu(screen.getByRole("option", { name: /^\/\/ WIP/ }))
+
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument()
   })
 })
 

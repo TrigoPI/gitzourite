@@ -14,6 +14,7 @@ import { GraphStashesProvider } from "./graph-stashes-provider"
 import { ModuleProviders } from "./module-providers"
 import { GITZOURITE_MODULES } from "./modules"
 import { ReloadRepositoryProvider } from "./reload-repository-provider"
+import { WorkInProgressMenuActionsProvider } from "./work-in-progress-menu-actions-provider"
 import { WorkInProgressSectionsProvider } from "./work-in-progress-sections-provider"
 
 /**
@@ -28,21 +29,25 @@ export function createAppRoutes(): RouteObject[] {
       element: (
         <ReloadRepositoryProvider>
           <ModuleProviders>
-            <GraphPinnedRowsProvider>
-              <GraphStashesProvider>
-                <BranchMenuActionsProvider>
-                  <CommitMenuActionsProvider>
-                    <WorkInProgressSectionsProvider>
-                      <AppLayout />
-                      {/* Inside every module's provider: a toast's action
+            {/* Around the pinned rows: the work in progress's row carries
+                the other modules' entries in its menu. */}
+            <WorkInProgressMenuActionsProvider>
+              <GraphPinnedRowsProvider>
+                <GraphStashesProvider>
+                  <BranchMenuActionsProvider>
+                    <CommitMenuActionsProvider>
+                      <WorkInProgressSectionsProvider>
+                        <AppLayout />
+                        {/* Inside every module's provider: a toast's action
                           is rendered here, and may reach any module's
                           context through shared/. */}
-                      <Toaster />
-                    </WorkInProgressSectionsProvider>
-                  </CommitMenuActionsProvider>
-                </BranchMenuActionsProvider>
-              </GraphStashesProvider>
-            </GraphPinnedRowsProvider>
+                        <Toaster />
+                      </WorkInProgressSectionsProvider>
+                    </CommitMenuActionsProvider>
+                  </BranchMenuActionsProvider>
+                </GraphStashesProvider>
+              </GraphPinnedRowsProvider>
+            </WorkInProgressMenuActionsProvider>
           </ModuleProviders>
         </ReloadRepositoryProvider>
       ),
