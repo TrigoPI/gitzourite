@@ -2,7 +2,8 @@
 // and the status icon the pull requests, the working copy and the stashes
 // show their files with, a changed file and its diff as Rust sends them, the commit ids the
 // branches point at, how a screen shown in the graph's place clears its
-// selection on closing, and how a module reads and moves the selection.
+// selection on closing, how a module reads and moves the selection, and
+// its menu bar entries.
 export { historyModule } from "./module"
 export { DiffViewer } from "./ui/components/diff-viewer"
 export { FileStatusIcon } from "./ui/components/file-status-icon"
@@ -14,6 +15,7 @@ export {
   useSelectCommit,
   useSelectedCommit,
 } from "./ui/hooks/use-select-commit"
+export { useHistoryMenuBar } from "./ui/hooks/use-history-menu-bar"
 export { useSelectPinnedRow } from "./ui/hooks/use-select-pinned-row"
 export { parseCommitSha, shortSha, type CommitSha } from "./domain/commit"
 export type { ChangedFile } from "./domain/commit-detail"

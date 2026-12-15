@@ -50,6 +50,9 @@
   "palette": {
     "heading": "Repositories"
   },
+  "menuBar": {
+    "recents": "Open a recent repository"
+  },
   "clone": {
     "title": "Clone a repository",
     "url": "Repository URL",

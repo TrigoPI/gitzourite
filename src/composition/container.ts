@@ -44,7 +44,10 @@ import {
   type MockEnvironment,
 } from "@/shared/infrastructure/mock/mock-environment"
 
+import type { MenuBar } from "@/shared/application"
+
 import type { AppConfig, DataSource } from "./config"
+import { createMenuBar } from "./menu-bar"
 
 /**
  * The composition root: one line per module, each built by its
@@ -54,6 +57,7 @@ import type { AppConfig, DataSource } from "./config"
 export interface Container {
   /** Where the screens' data comes from, so the shell can say it is fictional. */
   readonly dataSource: DataSource
+  readonly menuBar: MenuBar
   readonly repositories: RepositoryServices
   readonly history: HistoryServices
   readonly branches: BranchServices
@@ -66,6 +70,7 @@ export interface Container {
 
 /** Lets a test replace any adapter. */
 export interface ContainerOverrides {
+  readonly menuBar?: MenuBar
   readonly repositories?: RepositoryOverrides
   readonly history?: HistoryOverrides
   readonly branches?: BranchOverrides
@@ -86,6 +91,7 @@ export function createContainer(
 ): Container {
   return {
     dataSource: config.dataSource,
+    menuBar: overrides.menuBar ?? createMenuBar(config),
     repositories: createRepositoryServices(
       config,
       overrides.repositories,
