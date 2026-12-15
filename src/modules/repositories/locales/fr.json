@@ -50,6 +50,9 @@
   "palette": {
     "heading": "Dépôts"
   },
+  "menuBar": {
+    "recents": "Ouvrir un dépôt récent"
+  },
   "clone": {
     "title": "Cloner un dépôt",
     "url": "URL du dépôt",

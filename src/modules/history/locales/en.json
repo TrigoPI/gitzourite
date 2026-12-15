@@ -46,6 +46,9 @@
     "refresh": "Refresh the history",
     "filter": "Filter commits"
   },
+  "menuBar": {
+    "goToHead": "Go to HEAD"
+  },
   "detail": {
     "label": "Commit detail",
     "reading": "Reading the commit…",

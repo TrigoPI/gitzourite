@@ -1,4 +1,5 @@
 import {
+  skipToken,
   useInfiniteQuery,
   useQuery,
   useQueryClient,
@@ -30,12 +31,13 @@ export function useHistoryPages(
   })
 }
 
-/** The branches, tags and HEAD that label the graph. */
-export function useRepositoryRefs(repository: RepositoryPath) {
+/** The branches, tags and HEAD that label the graph; waits while null. */
+export function useRepositoryRefs(repository: RepositoryPath | null) {
   const { history } = useContainer()
   return useQuery({
     queryKey: historyKeys.refs(repository),
-    queryFn: () => history.history.refs(repository),
+    queryFn:
+      repository === null ? skipToken : () => history.history.refs(repository),
   })
 }
 

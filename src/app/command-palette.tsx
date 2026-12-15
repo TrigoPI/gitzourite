@@ -1,5 +1,4 @@
-import { LanguagesIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
-import type { ParseKeys } from "i18next"
+import { LanguagesIcon } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import {
@@ -12,19 +11,11 @@ import {
   CommandList,
   CommandShortcut,
 } from "@/shared/ui/components/ui/command"
-import { useTheme, type Theme } from "@/shared/ui/hooks/use-theme"
+import { useTheme } from "@/shared/ui/hooks/use-theme"
 import { SUPPORTED_LANGUAGES } from "@/shared/ui/i18n/languages"
 import type { PaletteSection } from "@/shared/ui/module"
 
-const THEME_ENTRIES = [
-  { theme: "dark", label: "palette.themeDark", Icon: MoonIcon },
-  { theme: "light", label: "palette.themeLight", Icon: SunIcon },
-  { theme: "system", label: "palette.themeSystem", Icon: MonitorIcon },
-] as const satisfies readonly {
-  readonly theme: Theme
-  readonly label: ParseKeys
-  readonly Icon: typeof MoonIcon
-}[]
+import { THEME_ENTRIES } from "./theme-entries"
 
 interface CommandPaletteProps {
   readonly open: boolean

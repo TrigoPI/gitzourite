@@ -12,9 +12,14 @@ import { workingCopyLocales } from "@/modules/working-copy/locales"
 import {
   DEFAULT_LANGUAGE,
   SUPPORTED_LANGUAGES,
+  isLanguage,
   type Language,
 } from "@/shared/ui/i18n/languages"
 import { commonLocales } from "@/shared/ui/i18n/locales"
+import {
+  readStoredLanguage,
+  writeStoredLanguage,
+} from "@/shared/ui/lib/language-storage"
 
 /**
  * One namespace per module, so a module's text is not a shared edit surface;
@@ -64,7 +69,7 @@ void i18n.use(initReactI18next).init({
   resources: Object.fromEntries(
     SUPPORTED_LANGUAGES.map((language) => [language, bundlesIn(language)])
   ),
-  lng: DEFAULT_LANGUAGE,
+  lng: readStoredLanguage(),
   fallbackLng: DEFAULT_LANGUAGE,
   supportedLngs: [...SUPPORTED_LANGUAGES],
   ns: Object.keys(NAMESPACES),
@@ -76,4 +81,13 @@ void i18n.use(initReactI18next).init({
     // React already escapes what it renders.
     escapeValue: false,
   },
+})
+
+// Registered after `init`, which emits it too: only a language the user
+// chooses is stored, so the default stays free to change for everyone else.
+// Every control that switches the language goes through here.
+i18n.on("languageChanged", (language) => {
+  if (isLanguage(language)) {
+    writeStoredLanguage(language)
+  }
 })

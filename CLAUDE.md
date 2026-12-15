@@ -8,7 +8,7 @@ The folder layout and the coding rules follow Feelbat's `canopee-client`, adapte
 
 - History: graph of every ref (local branches, remote branches, tags), paged, filterable; commit detail (message, author, parents, changed files) and a unified diff per file.
 - Repositories: open a local folder, clone from a URL, recent repositories, several repositories open as tabs.
-- Branches: checkout, create, delete (confirmed), fetch, push. A branch with no upstream is pushed with `--set-upstream origin <branch>`. A rejected push may be retried with `--force-with-lease` only after an explicit confirmation naming the branch, and never on `main` or `master`.
+- Branches: checkout, create, delete (confirmed), fetch, push. In the sidebar, a remote's folders start closed and every section and folder says how many it holds. A branch with no upstream is pushed with `--set-upstream origin <branch>`. A rejected push may be retried with `--force-with-lease` only after an explicit confirmation naming the branch, and never on `main` or `master`.
 - Automatic fetch: every 60 s, the repository of the active tab is fetched silently (all remotes, with prune), only while the window is visible, never while another fetch runs nor without a remote. A failure says nothing and is not retried sooner; a success reads the branches and the graph again. The toolbar's Fetch shows it running.
 - Working copy: status, stage/unstage per file, stage all, commit (summary + description), amend the last commit. The state is re-read after each operation, when the window regains focus, on Refresh, and by a debounced file-system watcher on the working tree and `.git/`.
 - Integration:
@@ -18,6 +18,7 @@ The folder layout and the coding rules follow Feelbat's `canopee-client`, adapte
   - Conflicts: detect the conflicted state, list the conflicted files, open them in the external editor, mark resolved, Continue or Abort. No built-in merge editor in V1.
 - Tags: a sidebar section lists the local tags (origin's are not listed). A tag's menu, in the sidebar or on its commit in the graph, deletes it locally (`git tag -d`), on `origin` (`git push --delete`, only once `ls-remote` shows origin holds it), or both (origin first), each confirmed naming the tag and where it goes.
 - Stash: the toolbar's Stash stashes every change at once, untracked files included (`git stash push --include-untracked`); Pop pops the newest stash listed. A sidebar section lists the stashes (`stash@{n}` and the message); a stash's menu, in the sidebar or on its row in the graph, applies, pops or drops it, a drop confirmed naming the stash. In the graph each stash is a row of its own in date order, on its own lane, with a dashed node and a dashed edge to its base; the commits git makes for its index and untracked files never show, and a search never matches a stash. Selected, its detail panel shows the message, the base, the date, the actions and its files (untracked ones included) with the same diff viewer. A stash is always named by its commit id, never by `stash@{n}`, which shifts. An apply or a pop that conflicts keeps the stash and lands in the conflicts flow.
+- Menu bar: the app's actions are in the system's menu bar, in the app's language and kept in step with its state: File (open, clone, recent repositories, close the tab), Edit and Window (the system's own), View (command palette, theme, language, full screen), Repository (refresh, fetch, pull and its modes, push, commit, stage, stash, discard), Branch (create, checkout, rename, upstream, merge, and what ends a stopped operation) and History (filter, go to HEAD, work in progress, remote branches, tags). What can do nothing now is greyed, never hidden.
 - Pull requests (GitHub only in V1): the repository is derived from the `origin` remote. List open PRs in the sidebar; a PR's detail shows title, author, source and target branches, description (markdown), CI checks, review status, mergeability, commits and changed files (with the same diff viewer). Read only: comments and reviews are V2. Merge a PR as a merge commit or a squash (methods the GitHub repository disables are greyed out), with an editable message pre-filled from the title and number, and an opt-in "delete the remote branch" checkbox, unchecked by default.
 
 Out of V1: GitLab, creating or pushing tags and listing origin's, undo/redo, hunk or line staging, PR comments and reviews, Windows and Linux builds (nothing macOS-only is written, but only macOS is built and checked).
@@ -135,7 +136,7 @@ Dependencies point inward only, enforced by `no-restricted-imports` in `eslint.c
 
 ## Text
 
-- Every user-facing string is translated, French and English, through i18next. French is the default and the source; `fr.json` and `en.json` must have the same keys, checked both ways. Keys are typed from `fr.json`. Git vocabulary stays as developers say it (commit, branch, merge, push, pull, cherry-pick, rebase).
+- Every user-facing string is translated, French and English, through i18next. French is the default, whatever the system's language, until the user chooses another, which is kept as the theme is; it is also the source: `fr.json` and `en.json` must have the same keys, checked both ways. Keys are typed from `fr.json`. Git vocabulary stays as developers say it (commit, branch, merge, push, pull, cherry-pick, rebase).
 - Dates and numbers go through `Intl`, in the reader's language and time zone.
 
 ## UI
@@ -146,6 +147,7 @@ Dependencies point inward only, enforced by `no-restricted-imports` in `eslint.c
 - Every state is designed: skeletons while loading, empty states with a next action, error states with retry. An action that takes time shows it runs and cannot be sent twice; a destructive action confirms in an `AlertDialog` naming what it destroys.
 - No tooltips, and no native `title` attribute in their place: truncated text stays truncated, and an icon-only control carries an `aria-label`.
 - Keyboard first: a command palette (Cmd+K) reaches every screen and useful action; dialogs trap and return focus.
+- The menu bar is described in `app/use-menu-bar.ts`: each module exports a `use<Module>MenuBar` hook giving its entries, which call the same handlers as its buttons, and the shell alone orders them. macOS runs an entry's shortcut only when the window's own key listener (`app/app-layout.tsx`) leaves it, so a letter both serve runs once. An operation running does not grey its entry, so the automatic fetch does not redraw the bar.
 - Markdown (PR descriptions) renders through `react-markdown` + `remark-gfm` with raw HTML disabled. No `dangerouslySetInnerHTML`.
 
 ## Code Quality

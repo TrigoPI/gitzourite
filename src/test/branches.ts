@@ -1,3 +1,6 @@
+import { screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+
 import {
   parseBranchName,
   type BranchName,
@@ -47,4 +50,14 @@ export function renderWithRepository(
     },
     mocks
   )
+}
+
+/** Opens a folder of the sidebar's remote, which starts closed. */
+export async function openRemoteFolder(label: string): Promise<void> {
+  const tree = await screen.findByRole("tree", { name: "Branches" })
+  await within(tree).findByRole("treeitem", { name: "origin" })
+  // Local comes first, with a folder of that name at times.
+  const folder = within(tree).getAllByRole("treeitem", { name: label }).at(-1)
+  if (folder === undefined) throw new Error(`no folder ${label}`)
+  await userEvent.click(folder)
 }

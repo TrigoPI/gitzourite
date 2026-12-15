@@ -26,6 +26,38 @@
     "commands": "Commands",
     "branchAction": "Branch"
   },
+  "menuBar": {
+    "failed": "The menu bar couldn’t be updated.",
+    "menus": {
+      "file": "File",
+      "edit": "Edit",
+      "view": "View",
+      "repository": "Repository",
+      "branch": "Branch",
+      "history": "History",
+      "window": "Window",
+      "help": "Help"
+    },
+    "system": {
+      "about": "About GitZourite",
+      "services": "Services",
+      "hide": "Hide GitZourite",
+      "hideOthers": "Hide Others",
+      "showAll": "Show All",
+      "quit": "Quit GitZourite",
+      "closeWindow": "Close Window",
+      "undo": "Undo",
+      "redo": "Redo",
+      "cut": "Cut",
+      "copy": "Copy",
+      "paste": "Paste",
+      "selectAll": "Select All",
+      "fullScreen": "Enter Full Screen",
+      "minimize": "Minimize",
+      "zoom": "Zoom",
+      "bringAllToFront": "Bring All to Front"
+    }
+  },
   "palette": {
     "title": "Command palette",
     "description": "Search for a command to run.",

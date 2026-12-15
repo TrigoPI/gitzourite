@@ -5,8 +5,6 @@ import {
   ChevronRightIcon,
   CloudIcon,
   CloudOffIcon,
-  FolderIcon,
-  GitBranchIcon,
   LaptopIcon,
   TreePineIcon,
   type LucideIcon,
@@ -41,7 +39,9 @@ import {
   nestRows,
   parentRowOf,
   treeRows,
+  walkedRows,
   type BranchRow,
+  type Folds,
   type ParentKind,
   type SectionLabels,
   type TreeNode,
@@ -53,14 +53,13 @@ import { WorktreeMenu } from "./worktree-menu"
 
 const INDENT_PIXELS = 12
 
-const NOTHING_COLLAPSED: ReadonlySet<string> = new Set()
-
-const PARENT_ICONS: Readonly<Record<ParentKind, LucideIcon>> = {
+/** A folder has none: its chevron tells it from a branch. */
+const PARENT_ICONS: Readonly<Record<ParentKind, LucideIcon | null>> = {
   "local-section": LaptopIcon,
   "worktrees-section": TreePineIcon,
   "remote-section": CloudIcon,
   remote: CloudIcon,
-  folder: FolderIcon,
+  folder: null,
 }
 
 interface BranchTreeViewProps {
@@ -97,8 +96,8 @@ export function BranchTreeView({
   onOpenWorktree,
   onRetryWorktrees,
 }: BranchTreeViewProps) {
-  const { t } = useTranslation("branches")
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
+  const { t, i18n } = useTranslation("branches")
+  const [folds, setFolds] = useState<Folds>(new Map())
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const elements = useRef(new Map<string, HTMLElement>())
 
@@ -109,17 +108,12 @@ export function BranchTreeView({
     worktreesReading: t("section.worktreesReading"),
     worktreesFailed: t("section.worktreesFailed"),
   }
-  // The rows the keyboard walks: what is collapsed left out.
-  const rows = treeRows(list, worktrees, filter, collapsed, labels)
-  // Every row, folders open, nested: a folder's rows stay drawn while its
+  // Every row, nested on screen: a folder's rows stay drawn while its
   // panel slides shut, then go with it.
-  const drawn = treeRows(list, worktrees, filter, NOTHING_COLLAPSED, labels)
+  const drawn = treeRows(list, worktrees, filter, folds, labels)
+  const rows = walkedRows(drawn)
   const indexOf = new Map(rows.map(({ id }, index) => [id, index]))
-  // A folder inside a closed one is not walked: its own state stands.
-  const isExpanded = (id: string) => {
-    const row = rows[indexOf.get(id) ?? -1]
-    return row?.kind === "parent" ? row.expanded : !collapsed.has(id)
-  }
+  const countFormat = new Intl.NumberFormat(i18n.language)
   const focusedIndex = Math.max(
     0,
     rows.findIndex(({ id }) => id === focusedId)
@@ -132,15 +126,7 @@ export function BranchTreeView({
     }
   }
   const setExpanded = (id: string, expanded: boolean) => {
-    setCollapsed((current) => {
-      const next = new Set(current)
-      if (expanded) {
-        next.delete(id)
-      } else {
-        next.add(id)
-      }
-      return next
-    })
+    setFolds((current) => new Map(current).set(id, expanded))
   }
   const activate = (row: TreeRow) => {
     switch (row.kind) {
@@ -239,43 +225,53 @@ export function BranchTreeView({
       },
       style: { paddingLeft: row.level * INDENT_PIXELS },
       className: cn(
-        "flex h-7 min-w-0 items-center gap-1.5 rounded-md pr-2 outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50",
+        "flex min-w-0 items-center gap-1.5 rounded-md pr-2 outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50",
+        row.kind === "worktree" ? "h-10" : "h-7",
         index === focusedIndex && "bg-sidebar-accent/60"
       ),
     } as const
     if (row.kind === "parent") {
       const Icon = PARENT_ICONS[row.parent]
-      // The drawn row says every folder open: the state is the walked one's.
-      const expanded = isExpanded(row.id)
       return (
         <div
           key={row.id}
           {...rowProps}
-          aria-expanded={expanded}
+          aria-expanded={row.expanded}
           onClick={() => {
-            setExpanded(row.id, !expanded)
+            setExpanded(row.id, !row.expanded)
           }}
         >
           <ChevronRightIcon
             aria-hidden
             className={cn(
               "size-3.5 shrink-0 text-muted-foreground transition-transform",
-              expanded && "rotate-90"
+              row.expanded && "rotate-90"
             )}
           />
-          <Icon
-            aria-hidden
-            className="size-3.5 shrink-0 text-muted-foreground"
-          />
+          {Icon !== null && (
+            <Icon
+              aria-hidden
+              className="size-3.5 shrink-0 text-muted-foreground"
+            />
+          )}
           <span
             className={cn(
-              "truncate",
+              "min-w-0 flex-1 truncate",
               row.level === 1 &&
                 "text-xs font-medium tracking-wide text-muted-foreground uppercase"
             )}
           >
             {row.label}
           </span>
+          {row.count !== null && row.count > 0 && (
+            // Beside the name, not in it, as the tags' heading has it.
+            <span
+              aria-hidden
+              className="shrink-0 text-xs text-muted-foreground tabular-nums"
+            >
+              {countFormat.format(row.count)}
+            </span>
+          )}
         </div>
       )
     }
@@ -342,12 +338,12 @@ export function BranchTreeView({
 
   const renderNodes = (nodes: readonly TreeNode[]): ReactNode =>
     nodes.map(({ row, children }) =>
-      children.length === 0 ? (
+      row.kind !== "parent" || children.length === 0 ? (
         renderRow(row)
       ) : (
         <Fragment key={row.id}>
           {renderRow(row)}
-          <Collapsible open={isExpanded(row.id)}>
+          <Collapsible open={row.expanded}>
             <CollapsibleContent role="group" className="flex flex-col">
               {renderNodes(children)}
             </CollapsibleContent>
@@ -426,19 +422,24 @@ function localStatus(branch: LocalBranch, t: Translate): readonly string[] {
   return status
 }
 
+/**
+ * The check of the branch or work tree in use. The others keep its room
+ * empty, under the folders' chevrons, so every name starts on one line.
+ */
+function CurrentMark({ current }: { readonly current: boolean }): ReactNode {
+  return (
+    <span aria-hidden className="size-3.5 shrink-0">
+      {current && <CheckIcon className="size-3.5 text-primary" />}
+    </span>
+  )
+}
+
 function BranchRowContent({ row }: { readonly row: BranchRow }): ReactNode {
   const current = row.kind === "local" && row.branch.isHead
-  const Icon = current ? CheckIcon : GitBranchIcon
   const state = row.kind === "local" ? row.branch.upstream?.state : undefined
   return (
     <>
-      <Icon
-        aria-hidden
-        className={cn(
-          "size-3.5 shrink-0",
-          current ? "text-primary" : "text-muted-foreground"
-        )}
-      />
+      <CurrentMark current={current} />
       <span
         className={cn("min-w-0 flex-1 truncate", current && "font-semibold")}
       >
@@ -472,38 +473,36 @@ function BranchRowContent({ row }: { readonly row: BranchRow }): ReactNode {
   )
 }
 
+/** The folder, then its branch below: side by side, both would be cut. */
 function WorktreeRowContent({ row }: { readonly row: WorktreeRow }): ReactNode {
   const { t } = useTranslation("branches")
   const { branch, main, current } = row.worktree
-  const Icon = current ? CheckIcon : TreePineIcon
   return (
-    <>
-      <Icon
-        aria-hidden
-        className={cn(
-          "size-3.5 shrink-0",
-          current ? "text-primary" : "text-muted-foreground"
-        )}
-      />
-      <span
-        className={cn("min-w-0 flex-1 truncate", current && "font-semibold")}
-      >
-        {row.label}
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex items-center gap-1.5">
+        <CurrentMark current={current} />
+        <span
+          className={cn("min-w-0 flex-1 truncate", current && "font-semibold")}
+        >
+          {row.label}
+        </span>
       </span>
-      <span
-        aria-hidden
-        className={cn(
-          "max-w-[50%] shrink truncate text-xs text-muted-foreground",
-          branch === null && "italic"
+      {/* Under the name: past the check's room and the gap. */}
+      <span aria-hidden className="flex items-center gap-1.5 pl-5">
+        <span
+          className={cn(
+            "min-w-0 flex-1 truncate text-xs text-muted-foreground",
+            branch === null && "italic"
+          )}
+        >
+          {branch ?? t("worktree.detached")}
+        </span>
+        {main && (
+          <Badge variant="outline" className="h-4 px-1.5">
+            {t("worktree.main")}
+          </Badge>
         )}
-      >
-        {branch ?? t("worktree.detached")}
       </span>
-      {main && (
-        <Badge aria-hidden variant="outline" className="h-4 px-1.5">
-          {t("worktree.main")}
-        </Badge>
-      )}
-    </>
+    </span>
   )
 }

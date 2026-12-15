@@ -26,6 +26,38 @@
     "commands": "Commandes",
     "branchAction": "Branch"
   },
+  "menuBar": {
+    "failed": "La barre de menus n’a pas pu être mise à jour.",
+    "menus": {
+      "file": "Fichier",
+      "edit": "Édition",
+      "view": "Présentation",
+      "repository": "Dépôt",
+      "branch": "Branche",
+      "history": "Historique",
+      "window": "Fenêtre",
+      "help": "Aide"
+    },
+    "system": {
+      "about": "À propos de GitZourite",
+      "services": "Services",
+      "hide": "Masquer GitZourite",
+      "hideOthers": "Masquer les autres",
+      "showAll": "Tout afficher",
+      "quit": "Quitter GitZourite",
+      "closeWindow": "Fermer la fenêtre",
+      "undo": "Annuler",
+      "redo": "Rétablir",
+      "cut": "Couper",
+      "copy": "Copier",
+      "paste": "Coller",
+      "selectAll": "Tout sélectionner",
+      "fullScreen": "Activer le mode plein écran",
+      "minimize": "Placer dans le Dock",
+      "zoom": "Réduire/agrandir",
+      "bringAllToFront": "Tout ramener au premier plan"
+    }
+  },
   "palette": {
     "title": "Palette de commandes",
     "description": "Cherchez une commande à lancer.",

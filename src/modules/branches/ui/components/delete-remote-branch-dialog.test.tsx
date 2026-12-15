@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 
 import { MOCK_REPOSITORIES } from "@/modules/repositories/infrastructure/mock/mock-machine"
-import { renderWithRepository } from "@/test/branches"
+import { openRemoteFolder, renderWithRepository } from "@/test/branches"
 import { instantMocks } from "@/test/render-app"
 
 const { gitzourite, lanterne } = MOCK_REPOSITORIES
@@ -23,6 +23,7 @@ describe("DeleteRemoteBranchDialog", () => {
   it("deletes a branch on its remote once confirmed", async () => {
     const mocks = instantMocks()
     renderWithRepository(gitzourite, mocks)
+    await openRemoteFolder("feat")
     const menu = await openMenu(/^origin\/feat\/export-pdf$/)
 
     await userEvent.click(
@@ -70,6 +71,7 @@ describe("DeleteRemoteBranchDialog", () => {
 
   it("says the remote could not be reached, with git's words", async () => {
     renderWithRepository(lanterne)
+    await openRemoteFolder("feat")
     const menu = await openMenu(/^origin\/feat\/export-pdf$/)
     await userEvent.click(
       within(menu).getByRole("menuitem", {

@@ -205,5 +205,9 @@
     "fetch": "Fetch",
     "push": "Push {{branch}}",
     "checkout": "Checkout {{name}}"
+  },
+  "menuBar": {
+    "rename": "Rename the current branch…",
+    "setUpstream": "Upstream of the current branch…"
   }
 }

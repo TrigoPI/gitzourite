@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 
 import { MOCK_REPOSITORIES } from "@/modules/repositories/infrastructure/mock/mock-machine"
 import { GatewayError } from "@/shared/application"
-import { renderWithRepository } from "@/test/branches"
+import { openRemoteFolder, renderWithRepository } from "@/test/branches"
 import { giveElementsASize } from "@/test/history"
 import { instantMocks, renderApp } from "@/test/render-app"
 import { instantRepositories, known } from "@/test/repositories"
@@ -90,6 +90,7 @@ describe("MergeDialog", () => {
       .setHead({ kind: "branch", name: "feat/cherry-pick" })
     renderWithRepository(gitzourite, mocks)
 
+    await openRemoteFolder("feat")
     const dialog = await mergeFromMenu(
       /^origin\/feat\/cherry-pick$/,
       "Merger origin/feat/cherry-pick dans feat/cherry-pick…"
@@ -119,6 +120,7 @@ describe("MergeDialog", () => {
     const repository = mocks.world.repository(gitzourite.path)
     renderWithRepository(gitzourite, mocks)
 
+    await openRemoteFolder("feat")
     const dialog = await mergeFromMenu(
       /^origin\/feat\/export-pdf$/,
       "Merger origin/feat/export-pdf dans develop…"
