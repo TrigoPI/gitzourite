@@ -1,7 +1,9 @@
 import { screen, within } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 
+import { MOCK_REPOSITORIES } from "@/modules/repositories/infrastructure/mock/mock-machine"
 import { renderApp } from "@/test/render-app"
+import { instantRepositories, known } from "@/test/repositories"
 
 describe("AppLayout with no repository open", () => {
   it("says no repository is open, and offers to open one", async () => {
@@ -50,5 +52,34 @@ describe("AppLayout with no repository open", () => {
     expect(
       screen.getByRole("toolbar", { name: "Actions du dépôt" })
     ).toBeInTheDocument()
+  })
+})
+
+describe("AppLayout with a repository open", () => {
+  it("stacks the sidebar's sections: branches, stashes, tags, then pull requests", async () => {
+    const { gitzourite } = MOCK_REPOSITORIES
+    renderApp("/", {
+      repositories: instantRepositories({
+        kept: {
+          tabs: [known(gitzourite)],
+          activePath: gitzourite.path,
+          recents: [],
+        },
+      }),
+    })
+    const sidebar = await screen.findByRole("complementary", {
+      name: "Barre latérale",
+    })
+
+    const headings = await within(sidebar).findAllByRole("heading", {
+      level: 2,
+    })
+
+    expect(headings.map((heading) => heading.textContent)).toEqual([
+      "Branches",
+      expect.stringMatching(/^Stashes/),
+      expect.stringMatching(/^Tags/),
+      expect.stringMatching(/^Pull requests/),
+    ])
   })
 })

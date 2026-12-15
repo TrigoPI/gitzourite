@@ -19,7 +19,7 @@ import { TagList } from "./tag-list"
 const SKELETON_ROWS = 4
 
 /**
- * The sidebar's local tags, below the pull requests, as GitKraken lists
+ * The sidebar's local tags, below the stashes, as GitKraken lists
  * them. Its heading folds it away, as the pull requests' does; origin's
  * tags are not listed, which would take the network.
  */

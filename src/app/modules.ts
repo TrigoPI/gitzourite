@@ -9,8 +9,9 @@ import { workingCopyModule } from "@/modules/working-copy"
 import type { GitZouriteModule } from "@/shared/ui/module"
 
 /**
- * Every module, in the order the palette lists their entries. Registering
- * one is one line here.
+ * Every module, in the order the palette lists their entries and the
+ * sidebar stacks their sections: branches, stashes, tags, then pull
+ * requests. Registering one is one line here.
  */
 export const GITZOURITE_MODULES: readonly GitZouriteModule[] = [
   repositoriesModule,
@@ -18,7 +19,7 @@ export const GITZOURITE_MODULES: readonly GitZouriteModule[] = [
   branchesModule,
   workingCopyModule,
   integrationModule,
-  pullRequestsModule,
-  tagsModule,
   stashesModule,
+  tagsModule,
+  pullRequestsModule,
 ]

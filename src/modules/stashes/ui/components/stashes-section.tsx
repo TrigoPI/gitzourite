@@ -19,7 +19,7 @@ import { StashList } from "./stash-list"
 const SKELETON_ROWS = 2
 
 /**
- * The sidebar's stashes, below the tags, newest first, with how many
+ * The sidebar's stashes, below the branches, newest first, with how many
  * there are. Its heading folds it away, as the tags' does.
  */
 export function StashesSection() {

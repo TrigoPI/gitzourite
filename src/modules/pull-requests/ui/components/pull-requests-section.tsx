@@ -29,7 +29,7 @@ import { PullRequestList } from "./pull-request-list"
 const SKELETON_ROWS = 3
 
 /**
- * The sidebar's open pull requests, below the branches, or why there are
+ * The sidebar's open pull requests, below the tags, or why there are
  * none to show: no `origin`, one not on GitHub, no token, or GitHub
  * failing; and, once signed in, through what. Its heading folds it away,
  * as the branches' LOCAL and REMOTE rows do.
