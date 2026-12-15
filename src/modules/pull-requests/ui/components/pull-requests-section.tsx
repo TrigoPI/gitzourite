@@ -15,14 +15,11 @@ import { Skeleton } from "@/shared/ui/components/ui/skeleton"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
 import { cn } from "@/shared/ui/lib/utils"
 
-import type { TokenSource } from "../../domain/credentials"
 import { useGitHubErrorText } from "../hooks/github-error-text"
 import { useAccountActions } from "../hooks/use-account-actions"
-import { useGitHubAccountOf } from "../hooks/use-github-account"
 import { useListExpansion, useListSection } from "../hooks/use-list-focus"
 import { useOpenPullRequest } from "../hooks/use-open-pull-request"
 import { usePullRequestListing } from "../hooks/use-pull-request-listing"
-import { CommandLine, GH_LOGOUT } from "./command-line"
 import { GatewayDetails } from "./gateway-details"
 import { PullRequestList } from "./pull-request-list"
 
@@ -31,15 +28,15 @@ const SKELETON_ROWS = 3
 /**
  * The sidebar's open pull requests, below the tags, or why there are
  * none to show: no `origin`, one not on GitHub, no token, or GitHub
- * failing; and, once signed in, through what. Its heading folds it away,
- * as the branches' LOCAL and REMOTE rows do.
+ * failing. Through what it is signed in shows at the sidebar's foot
+ * (GitHubAccountFooter). Its heading folds it away, as the branches' LOCAL
+ * and REMOTE rows do.
  */
 export function PullRequestsSection() {
   const repository = useActiveRepository()
   const section = useListSection()
   const { expanded, setExpanded } = useListExpansion()
   const headingId = useId()
-  const account = useGitHubAccountOf(repository?.path ?? null)
 
   return (
     <Collapsible
@@ -61,9 +58,6 @@ export function PullRequestsSection() {
       </h2>
       <CollapsibleContent className="flex flex-col gap-2">
         {repository !== null && <SectionBody repository={repository} />}
-        {account?.kind === "signed-in" && (
-          <AccountLine source={account.source} />
-        )}
       </CollapsibleContent>
     </Collapsible>
   )
@@ -194,43 +188,6 @@ function SignedOut() {
       </Button>
     </div>
   )
-}
-
-/**
- * Through what the app calls GitHub. Only a pasted token can be forgotten
- * from here: `gh`'s login is `gh`'s, and is ended in a terminal.
- */
-function AccountLine({ source }: { readonly source: TokenSource }) {
-  const { t } = useTranslation("pullRequests")
-  const { forget } = useAccountActions()
-  switch (source) {
-    case "gh":
-      return (
-        <div className="flex flex-col gap-1 px-3 text-xs text-muted-foreground">
-          <p>{t("account.throughGh")}</p>
-          <p>
-            {t("account.ghSignOut")} <CommandLine command={GH_LOGOUT} />
-          </p>
-        </div>
-      )
-    case "keychain":
-      return (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 text-xs text-muted-foreground">
-          <p>{t("account.throughKeychain")}</p>
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={(event) => {
-              forget(event.currentTarget)
-            }}
-          >
-            {t("account.forget")}
-          </Button>
-        </div>
-      )
-    default:
-      return assertNever(source)
-  }
 }
 
 function Note({ text }: { readonly text: string }) {

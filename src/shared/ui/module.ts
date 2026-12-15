@@ -112,6 +112,12 @@ export interface GitZouriteModule {
    */
   readonly SidebarSection?: ComponentType
   /**
+   * What the module pins at the foot of the sidebar while a repository is
+   * open, below the scrolling sections, in the registry's order. It renders
+   * nothing when it has nothing to say.
+   */
+  readonly SidebarFooter?: ComponentType
+  /**
    * The rows the module pins above the graph's commits, for the
    * repository shown. A hook, so the rows follow the module's state.
    */

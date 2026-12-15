@@ -1,6 +1,7 @@
 import { RouteError } from "@/shared/ui/components/route-error"
 import type { GitZouriteModule, ScreenHandle } from "@/shared/ui/module"
 
+import { GitHubAccountFooter } from "./ui/components/github-account-footer"
 import { PullRequestsProvider } from "./ui/components/pull-requests-provider"
 import { PullRequestsSection } from "./ui/components/pull-requests-section"
 import { PULL_REQUEST_PATH } from "./ui/hooks/pull-request-search"
@@ -27,4 +28,5 @@ export const pullRequestsModule: GitZouriteModule = {
   usePaletteSection: usePullRequestsPalette,
   useRefresh: usePullRequestsRefresh,
   SidebarSection: PullRequestsSection,
+  SidebarFooter: GitHubAccountFooter,
 }

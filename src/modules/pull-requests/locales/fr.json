@@ -200,6 +200,7 @@
     }
   },
   "account": {
+    "label": "Compte GitHub",
     "connect": "Se connecter à GitHub…",
     "reconnect": "Se reconnecter à GitHub…",
     "throughGh": "Connecté via gh.",

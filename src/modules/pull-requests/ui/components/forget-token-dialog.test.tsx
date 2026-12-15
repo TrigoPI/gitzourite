@@ -25,8 +25,13 @@ async function section(): Promise<HTMLElement> {
   return screen.findByRole("region", { name: "Pull requests" })
 }
 
+/** Through what the app calls GitHub, at the foot of the sidebar. */
+async function accountFooter(): Promise<HTMLElement> {
+  return screen.findByRole("region", { name: "Compte GitHub" })
+}
+
 async function forgetButton(): Promise<HTMLElement> {
-  return within(await section()).findByRole("button", {
+  return within(await accountFooter()).findByRole("button", {
     name: "Oublier le jeton…",
   })
 }
@@ -150,7 +155,7 @@ describe("ForgetTokenDialog", () => {
       },
     })
 
-    const region = await section()
+    const region = await accountFooter()
     expect(
       await within(region).findByText("Connecté via gh.")
     ).toBeInTheDocument()

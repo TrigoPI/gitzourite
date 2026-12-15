@@ -83,7 +83,9 @@ describe("ConnectGitHubDialog", () => {
     ).toBeInTheDocument()
     expect(save).toHaveBeenCalledWith(TOKEN)
     expect(
-      within(await section()).getByText("Connecté par jeton.")
+      within(
+        await screen.findByRole("region", { name: "Compte GitHub" })
+      ).getByText("Connecté par jeton.")
     ).toBeInTheDocument()
     // Its opener is gone with the sign-in: the keyboard stays in the
     // section.
