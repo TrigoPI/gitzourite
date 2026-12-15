@@ -239,6 +239,83 @@ describe("StagingPanel", () => {
       expect(await wipRow()).toHaveAttribute("aria-selected", "true")
     })
   })
+  it("discards one file's unstaged change once confirmed, and keeps what is staged of it", async () => {
+    renderWith(canopee)
+    const panel = await openStaging()
+    const file = "src/app/app-layout.tsx"
+
+    await userEvent.click(
+      within(group(panel, /^Unstaged/)).getByRole("button", {
+        name: `Jeter les modifications de ${file}`,
+      })
+    )
+    const dialog = await screen.findByRole("alertdialog", {
+      name: "Jeter les modifications de ce fichier ?",
+    })
+    expect(dialog).toHaveAccessibleDescription(
+      `${file} revient à ce qui en est stagé, sinon au dernier commit. Irréversible.`
+    )
+    await userEvent.click(within(dialog).getByRole("button", { name: "Jeter" }))
+
+    expect(
+      await screen.findByText(`Modifications de ${file} jetées.`)
+    ).toBeInTheDocument()
+    expect(
+      within(group(panel, /^Unstaged/)).queryByRole("button", {
+        name: `Voir le diff de ${file}`,
+      })
+    ).not.toBeInTheDocument()
+    expect(
+      within(group(panel, /^Staged/)).getByRole("button", {
+        name: `Voir le diff de ${file}`,
+      })
+    ).toBeInTheDocument()
+    expect(
+      within(group(panel, /^Unstaged/)).getByRole("button", {
+        name: "Voir le diff de notes/idées à trier.md",
+      })
+    ).toBeInTheDocument()
+  })
+
+  it("says an untracked file is deleted, and keeps it when cancelled", async () => {
+    renderWith(canopee)
+    const panel = await openStaging()
+    const file = "notes/idées à trier.md"
+
+    await userEvent.click(
+      within(group(panel, /^Unstaged/)).getByRole("button", {
+        name: `Jeter les modifications de ${file}`,
+      })
+    )
+    const dialog = await screen.findByRole("alertdialog")
+    expect(dialog).toHaveAccessibleDescription(
+      `${file} n’est pas suivi : il est supprimé. Irréversible.`
+    )
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Annuler" })
+    )
+
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+    })
+    expect(
+      within(group(panel, /^Unstaged/)).getByRole("button", {
+        name: `Voir le diff de ${file}`,
+      })
+    ).toBeInTheDocument()
+  })
+
+  it("offers to discard only unstaged changes", async () => {
+    renderWith(canopee)
+    const panel = await openStaging()
+
+    expect(
+      within(group(panel, /^Staged/)).queryByRole("button", {
+        name: /^Jeter les modifications de /,
+      })
+    ).not.toBeInTheDocument()
+  })
+
   it("discards every change once confirmed, untracked files included", async () => {
     renderWith(canopee)
     const panel = await openStaging()

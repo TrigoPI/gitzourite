@@ -28,6 +28,7 @@ import { Skeleton } from "@/shared/ui/components/ui/skeleton"
 import { Spinner } from "@/shared/ui/components/ui/spinner"
 import { useWorkInProgressSections } from "@/shared/ui/hooks/use-work-in-progress-sections"
 import { gatewayErrorTextKey } from "@/shared/ui/lib/gateway-error-text"
+import { cn } from "@/shared/ui/lib/utils"
 
 import {
   changedFileCount,
@@ -316,8 +317,10 @@ function ChangeRow({ change, area, isOpen, onOpen }: ChangeRowProps) {
   const { t } = useTranslation("workingCopy")
   const actions = useStagingActions()
   const moving = isMoving(actions.running, area, change.path)
+  const discarding =
+    actions.running?.kind === "discard" && actions.running.path === change.path
   return (
-    <div className="flex items-center gap-1">
+    <div className="group/change flex items-center gap-1">
       <Button
         variant="ghost"
         aria-current={isOpen ? "true" : undefined}
@@ -336,6 +339,26 @@ function ChangeRow({ change, area, isOpen, onOpen }: ChangeRowProps) {
           )}
         </span>
       </Button>
+      {area === "unstaged" && (
+        // Shown on hover, as GitKraken does, and to the keyboard on focus:
+        // it is in the tab order all along.
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label={t("panel.discardFile", { path: change.path })}
+          disabled={actions.running !== null}
+          focusableWhenDisabled
+          onClick={() => {
+            actions.requestDiscard(change)
+          }}
+          className={cn(
+            "text-destructive opacity-0 transition-opacity group-hover/change:opacity-100 hover:text-destructive focus-visible:opacity-100",
+            discarding && "opacity-100"
+          )}
+        >
+          {discarding ? <Spinner aria-hidden /> : <Trash2Icon />}
+        </Button>
+      )}
       <Button
         variant="ghost"
         size="icon-xs"
@@ -383,6 +406,7 @@ function isMoving(
       return area === "unstaged"
     case "unstage-all":
       return area === "staged"
+    case "discard":
     case "discard-all":
       return false
     default:

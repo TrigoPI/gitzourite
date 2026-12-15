@@ -23,10 +23,14 @@ import {
   type StagingOperation,
 } from "../hooks/use-staging-actions"
 import { DiscardAllDialog } from "./discard-all-dialog"
+import { DiscardFileDialog } from "./discard-file-dialog"
 import { toastFailure, toastGatewayError } from "./outcome-toasts"
 import { RepositoryWatchers } from "./repository-watchers"
 
-/** What moves changes in or out of the index; a discard runs apart. */
+/**
+ * What changes one file, or moves changes in or out of the index; a
+ * discard of everything runs apart.
+ */
 type IndexOperation = Exclude<
   StagingOperation,
   { readonly kind: "discard-all" }
@@ -67,6 +71,9 @@ export function WorkingCopyProvider({
     ReadonlyMap<RepositoryPath, CommitDraft>
   >(new Map())
   const [discardAsked, setDiscardAsked] = useState(false)
+  const [fileDiscardAsked, setFileDiscardAsked] = useState<FileChange | null>(
+    null
+  )
   const summaryField = useRef<HTMLInputElement>(null)
   const focusRequested = useRef(false)
 
@@ -88,13 +95,29 @@ export function WorkingCopyProvider({
           return port.stageAll(path)
         case "unstage-all":
           return port.unstageAll(path)
+        case "discard":
+          return change === null
+            ? Promise.resolve()
+            : port.discard(path, change)
         default:
           return assertNever(operation)
       }
     },
+    onSuccess: (_outcome, { operation }) => {
+      // Moving a change across says so in the lists; a discarded one only
+      // vanishes, which is worth confirming.
+      if (operation.kind === "discard") {
+        toast.success(t("discardFile.done", { path: operation.path }))
+      }
+    },
     onError: toastGatewayError,
     // Read again either way: a failure may have staged part of it.
-    onSettled: (_outcome, _error, { repository: path }) => invalidate(path),
+    onSettled: (_outcome, _error, { repository: path, operation }) => {
+      if (operation.kind === "discard") {
+        setFileDiscardAsked(null)
+      }
+      return invalidate(path)
+    },
   })
 
   const discard = useMutation({
@@ -180,6 +203,11 @@ export function WorkingCopyProvider({
         unstageAll: () => {
           run({ kind: "unstage-all" }, null)
         },
+        requestDiscard: (change) => {
+          if (repository !== null && !busy) {
+            setFileDiscardAsked(change)
+          }
+        },
         requestDiscardAll: () => {
           if (repository !== null && !busy) {
             setDiscardAsked(true)
@@ -219,6 +247,18 @@ export function WorkingCopyProvider({
       >
         {children}
         <RepositoryWatchers />
+        <DiscardFileDialog
+          change={fileDiscardAsked}
+          discarding={
+            staging.isPending && staging.variables.operation.kind === "discard"
+          }
+          onClose={() => {
+            setFileDiscardAsked(null)
+          }}
+          onConfirm={(change) => {
+            run({ kind: "discard", path: change.path }, change)
+          }}
+        />
         <DiscardAllDialog
           repository={repository?.path ?? null}
           open={discardAsked}

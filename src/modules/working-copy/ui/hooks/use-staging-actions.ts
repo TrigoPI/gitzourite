@@ -6,6 +6,7 @@ import type { FileChange } from "../../domain/working-copy-status"
 export type StagingOperation =
   | { readonly kind: "stage"; readonly path: string }
   | { readonly kind: "unstage"; readonly path: string }
+  | { readonly kind: "discard"; readonly path: string }
   | { readonly kind: "stage-all" }
   | { readonly kind: "unstage-all" }
   | { readonly kind: "discard-all" }
@@ -19,6 +20,8 @@ export interface StagingActions {
   readonly unstage: (change: FileChange) => void
   readonly stageAll: () => void
   readonly unstageAll: () => void
+  /** Asks to confirm discarding one unstaged change, which then runs. */
+  readonly requestDiscard: (change: FileChange) => void
   /** Asks to confirm discarding every change, which then runs. */
   readonly requestDiscardAll: () => void
   readonly running: StagingOperation | null
