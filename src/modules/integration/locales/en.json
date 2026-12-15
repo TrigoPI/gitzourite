@@ -28,6 +28,10 @@
     "abort": "Abort the {{operation}}…",
     "showConflicts": "Show conflicts"
   },
+  "menuBar": {
+    "continue": "Continue the operation",
+    "abort": "Abort the operation…"
+  },
   "merge": {
     "title": "Merge {{source}} into {{into}}",
     "titlePick": "Merge a branch into {{into}}",

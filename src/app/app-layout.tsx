@@ -14,6 +14,7 @@ import { AppToolbar } from "./app-toolbar"
 import { CommandPalette } from "./command-palette"
 import { GITZOURITE_MODULES } from "./modules"
 import { ScreenDetailPanel } from "./screen-detail-panel"
+import { useMenuBar } from "./use-menu-bar"
 import { useModulePalette } from "./use-module-palette"
 
 // The sidebar in pixels, the centre in percent of the window: the graph
@@ -45,6 +46,13 @@ export function AppLayout() {
   const sections = useModulePalette()
   const repository = useActiveRepository()
   const screen = matchedScreen(useMatches())
+  const togglePalette = () => {
+    setPaletteOpen((open) => !open)
+  }
+  const closePalette = () => {
+    setPaletteOpen(false)
+  }
+  useMenuBar({ toggle: togglePalette, close: closePalette })
 
   // Reads the entries of the render the key arrives in.
   const runShortcut = useEffectEvent((event: KeyboardEvent) => {
@@ -54,7 +62,7 @@ export function AppLayout() {
     }
     if (letter === PALETTE_LETTER) {
       event.preventDefault()
-      setPaletteOpen((open) => !open)
+      togglePalette()
       return
     }
     const command = sections
@@ -64,7 +72,7 @@ export function AppLayout() {
       // Cmd+W closes the window too; a tab closed by it must not take the
       // window with it. A letter no entry serves keeps its usual effect.
       event.preventDefault()
-      setPaletteOpen(false)
+      closePalette()
       command.run()
     }
   })

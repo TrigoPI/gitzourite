@@ -5,6 +5,7 @@
 // working copy changes, which the stash's toolbar action waits for.
 export { workingCopyModule } from "./module"
 export { WIP_ROW } from "./ui/hooks/use-wip-row"
+export { useWorkingCopyMenuBar } from "./ui/hooks/use-working-copy-menu-bar"
 export { useChangedFileCount } from "./ui/hooks/use-working-copy"
 export type { ConflictKind } from "./domain/working-copy-status"
 export {
