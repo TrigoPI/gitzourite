@@ -1,12 +1,13 @@
-//! Throws away every uncommitted change of the working copy, as GitKraken's
-//! "Discard all changes" does.
+//! Throws away uncommitted changes of the working copy: every one, as
+//! GitKraken's "Discard all changes" does, or one file's.
 
 use std::path::Path;
 
 use super::commit;
-use super::error::GitError;
+use super::error::{GitError, GitErrorKind};
 use super::operation;
 use super::runner::{Git, Reach};
+use super::staging;
 
 /// Puts the index and the work tree back to HEAD and deletes the untracked
 /// files and directories. Ignored files stay: they are not changes the
@@ -30,11 +31,37 @@ pub fn discard_all(git: &Git, dir: &Path) -> Result<(), GitError> {
     Ok(())
 }
 
+/// Throws away one file's unstaged change. A file the index tracks goes
+/// back to what the index holds, so what is staged of it stays; a file it
+/// does not track is deleted. An unmerged file is refused: resolving its
+/// conflict is the integration's step.
+///
+/// Unlike `discard_all`, an operation in progress does not stop it: it
+/// touches neither HEAD nor the index.
+pub fn discard_file(git: &Git, dir: &Path, path: &str) -> Result<(), GitError> {
+    if staging::is_unmerged(git, dir, path)? {
+        return Err(GitError::new(
+            GitErrorKind::UnmergedFiles,
+            format!("{path} is unmerged"),
+        ));
+    }
+    let tracked = !git
+        .run(dir, ["ls-files", "-z", "--", path], Reach::Local)?
+        .is_empty();
+    if tracked {
+        git.run(dir, ["restore", "--worktree", "--", path], Reach::Local)?;
+    } else {
+        // `-f` whatever `clean.requireForce` says; no `-x`: an ignored file
+        // is no change the working copy lists.
+        git.run(dir, ["clean", "-f", "-q", "--", path], Reach::Local)?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use std::fs;
 
-    use super::super::error::GitErrorKind;
     use super::super::status;
     use super::super::testing::{commit_file, diverge, git_in, git_stops, repository};
     use super::*;
@@ -102,5 +129,88 @@ mod tests {
 
         assert_eq!(refused.kind, GitErrorKind::OperationInProgress);
         assert!(repo.join(".git/MERGE_HEAD").exists());
+    }
+
+    #[test]
+    fn discards_one_files_unstaged_change_and_keeps_what_is_staged_of_it() {
+        let dir = tempfile::tempdir().unwrap();
+        git_in(dir.path(), &["init", "-q"]);
+        commit_file(dir.path(), "a b.txt", "one\n", "a");
+        commit_file(dir.path(), "other.txt", "other\n", "other");
+        fs::write(dir.path().join("a b.txt"), "staged\n").unwrap();
+        git_in(dir.path(), &["add", "a b.txt"]);
+        fs::write(dir.path().join("a b.txt"), "unstaged\n").unwrap();
+        fs::write(dir.path().join("other.txt"), "kept\n").unwrap();
+
+        discard_file(&git(), dir.path(), "a b.txt").unwrap();
+
+        assert_eq!(
+            fs::read_to_string(dir.path().join("a b.txt")).unwrap(),
+            "staged\n"
+        );
+        assert_eq!(
+            fs::read_to_string(dir.path().join("other.txt")).unwrap(),
+            "kept\n"
+        );
+        let after = status::read(&git(), dir.path()).unwrap();
+        assert_eq!(after.staged.len(), 1);
+        assert_eq!(after.unstaged.len(), 1);
+        assert_eq!(after.unstaged[0].path, "other.txt");
+    }
+
+    #[test]
+    fn brings_back_a_deleted_file() {
+        let dir = tempfile::tempdir().unwrap();
+        git_in(dir.path(), &["init", "-q"]);
+        commit_file(dir.path(), "gone.txt", "back\n", "gone");
+        fs::remove_file(dir.path().join("gone.txt")).unwrap();
+
+        discard_file(&git(), dir.path(), "gone.txt").unwrap();
+
+        assert_eq!(
+            fs::read_to_string(dir.path().join("gone.txt")).unwrap(),
+            "back\n"
+        );
+    }
+
+    #[test]
+    fn deletes_an_untracked_file_and_no_other() {
+        let dir = tempfile::tempdir().unwrap();
+        git_in(dir.path(), &["init", "-q"]);
+        commit_file(dir.path(), "a.txt", "a\n", "a");
+        fs::create_dir(dir.path().join("new")).unwrap();
+        fs::write(dir.path().join("new/one.txt"), "1").unwrap();
+        fs::write(dir.path().join("new/two.txt"), "2").unwrap();
+
+        discard_file(&git(), dir.path(), "new/one.txt").unwrap();
+
+        assert!(!dir.path().join("new/one.txt").exists());
+        assert!(dir.path().join("new/two.txt").exists());
+    }
+
+    #[test]
+    fn reads_a_path_literally() {
+        let dir = tempfile::tempdir().unwrap();
+        git_in(dir.path(), &["init", "-q"]);
+        commit_file(dir.path(), "a.txt", "a\n", "a");
+        fs::write(dir.path().join("*.txt"), "star").unwrap();
+        fs::write(dir.path().join("b.txt"), "b").unwrap();
+
+        discard_file(&git(), dir.path(), "*.txt").unwrap();
+
+        assert!(!dir.path().join("*.txt").exists());
+        assert!(dir.path().join("b.txt").exists());
+    }
+
+    #[test]
+    fn refuses_an_unmerged_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = repository(dir.path());
+        diverge(&repo, "a.txt", "ours\n", "theirs\n");
+        git_stops(&repo, &["merge", "-q", "feature"]);
+
+        let refused = discard_file(&git(), &repo, "a.txt").unwrap_err();
+
+        assert_eq!(refused.kind, GitErrorKind::UnmergedFiles);
     }
 }

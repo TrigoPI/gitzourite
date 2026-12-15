@@ -95,7 +95,7 @@ fn reset_index(git: &Git, dir: &Path, paths: &[&str]) -> Result<(), GitError> {
     Ok(())
 }
 
-fn is_unmerged(git: &Git, dir: &Path, path: &str) -> Result<bool, GitError> {
+pub(super) fn is_unmerged(git: &Git, dir: &Path, path: &str) -> Result<bool, GitError> {
     let stdout = git.run(dir, ["ls-files", "-u", "-z", "--", path], Reach::Local)?;
     Ok(!stdout.is_empty())
 }

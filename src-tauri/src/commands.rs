@@ -364,6 +364,13 @@ pub async fn discard_all_changes(path: String) -> Result<(), GitError> {
     off_main_thread(move || discarding::discard_all(&Git::locate()?, &PathBuf::from(path))).await
 }
 
+/// Discards one file's unstaged change; an untracked file is deleted.
+#[tauri::command]
+pub async fn discard_file_changes(path: String, file: String) -> Result<(), GitError> {
+    off_main_thread(move || discarding::discard_file(&Git::locate()?, &PathBuf::from(path), &file))
+        .await
+}
+
 /// The diff of one file of the working copy, staged, unstaged or untracked.
 #[tauri::command]
 pub async fn working_file_diff(

@@ -65,6 +65,7 @@ pub fn run() -> tauri::Result<()> {
             commands::stage_all,
             commands::unstage_all,
             commands::discard_all_changes,
+            commands::discard_file_changes,
             commands::working_file_diff,
             commands::commit_changes,
             commands::last_commit,
