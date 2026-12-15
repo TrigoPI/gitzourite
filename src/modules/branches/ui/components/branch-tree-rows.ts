@@ -323,3 +323,31 @@ export function parentRowOf(
   }
   return null
 }
+
+/** A row with the rows under it, as the tree nests them on screen. */
+export interface TreeNode {
+  readonly row: TreeRow
+  readonly children: readonly TreeNode[]
+}
+
+/**
+ * The rows nested under their parents by level: each row holds the rows
+ * after it that sit deeper, up to the next one at its level or above.
+ */
+export function nestRows(rows: readonly TreeRow[]): readonly TreeNode[] {
+  const nodes: TreeNode[] = []
+  let index = 0
+  while (index < rows.length) {
+    const row = rows[index]
+    if (row === undefined) {
+      break
+    }
+    let end = index + 1
+    while ((rows[end]?.level ?? 0) > row.level) {
+      end += 1
+    }
+    nodes.push({ row, children: nestRows(rows.slice(index + 1, end)) })
+    index = end
+  }
+  return nodes
+}

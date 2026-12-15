@@ -8,9 +8,12 @@ import { parseBranchName, type BranchName } from "@/shared/domain"
 
 import type { BranchList } from "../../domain/branch"
 import {
+  nestRows,
   treeRows,
   worktreeEntries,
   type SectionLabels,
+  type TreeNode,
+  type TreeRow,
   type WorktreesState,
 } from "./branch-tree-rows"
 
@@ -115,5 +118,44 @@ describe("treeRows' work trees", () => {
     ])
     expect(labels({ kind: "failed" })).toEqual(["Local", "Worktrees", "Failed"])
     expect(labels({ kind: "failed" }, "feat")).toEqual([])
+  })
+})
+
+describe("nestRows", () => {
+  function parent(id: string, level: number): TreeRow {
+    return {
+      kind: "parent",
+      parent: "folder",
+      id,
+      level,
+      label: id,
+      expanded: true,
+    }
+  }
+
+  function ids(nodes: readonly TreeNode[]): unknown {
+    return nodes.map(({ row, children }) =>
+      children.length === 0 ? row.id : { [row.id]: ids(children) }
+    )
+  }
+
+  it("nests each row under the nearest row a level up", () => {
+    const rows = [
+      parent("local", 1),
+      parent("feat", 2),
+      parent("feat/a", 3),
+      parent("main", 2),
+      parent("remote", 1),
+      parent("origin", 2),
+    ]
+
+    expect(ids(nestRows(rows))).toEqual([
+      { local: [{ feat: ["feat/a"] }, "main"] },
+      { remote: ["origin"] },
+    ])
+  })
+
+  it("nests nothing in no rows", () => {
+    expect(nestRows([])).toEqual([])
   })
 })

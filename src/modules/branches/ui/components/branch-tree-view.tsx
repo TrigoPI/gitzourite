@@ -11,13 +11,23 @@ import {
   TreePineIcon,
   type LucideIcon,
 } from "lucide-react"
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react"
+import {
+  Fragment,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react"
 import { useTranslation } from "react-i18next"
 
 import type { RepositoryPath } from "@/modules/repositories"
 import { assertNever } from "@/shared/domain"
 import { Badge } from "@/shared/ui/components/ui/badge"
 import { Button } from "@/shared/ui/components/ui/button"
+import {
+  Collapsible,
+  CollapsibleContent,
+} from "@/shared/ui/components/ui/collapsible"
 import { Skeleton } from "@/shared/ui/components/ui/skeleton"
 import { cn } from "@/shared/ui/lib/utils"
 
@@ -28,10 +38,13 @@ import {
 } from "../../domain/branch"
 import { BranchMenu } from "./branch-menu"
 import {
+  nestRows,
   parentRowOf,
   treeRows,
   type BranchRow,
   type ParentKind,
+  type SectionLabels,
+  type TreeNode,
   type TreeRow,
   type WorktreeRow,
   type WorktreesState,
@@ -39,6 +52,8 @@ import {
 import { WorktreeMenu } from "./worktree-menu"
 
 const INDENT_PIXELS = 12
+
+const NOTHING_COLLAPSED: ReadonlySet<string> = new Set()
 
 const PARENT_ICONS: Readonly<Record<ParentKind, LucideIcon>> = {
   "local-section": LaptopIcon,
@@ -87,13 +102,24 @@ export function BranchTreeView({
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const elements = useRef(new Map<string, HTMLElement>())
 
-  const rows = treeRows(list, worktrees, filter, collapsed, {
+  const labels: SectionLabels = {
     local: t("section.local"),
     worktrees: t("section.worktrees"),
     remote: t("section.remote"),
     worktreesReading: t("section.worktreesReading"),
     worktreesFailed: t("section.worktreesFailed"),
-  })
+  }
+  // The rows the keyboard walks: what is collapsed left out.
+  const rows = treeRows(list, worktrees, filter, collapsed, labels)
+  // Every row, folders open, nested: a folder's rows stay drawn while its
+  // panel slides shut, then go with it.
+  const drawn = treeRows(list, worktrees, filter, NOTHING_COLLAPSED, labels)
+  const indexOf = new Map(rows.map(({ id }, index) => [id, index]))
+  // A folder inside a closed one is not walked: its own state stands.
+  const isExpanded = (id: string) => {
+    const row = rows[indexOf.get(id) ?? -1]
+    return row?.kind === "parent" ? row.expanded : !collapsed.has(id)
+  }
   const focusedIndex = Math.max(
     0,
     rows.findIndex(({ id }) => id === focusedId)
@@ -188,131 +214,155 @@ export function BranchTreeView({
   if (rows.length === 0) {
     return <p className="px-3 text-muted-foreground">{t("section.noMatch")}</p>
   }
+
+  // A row of a folder closing is still drawn while it slides shut, though
+  // the keyboard no longer walks it: no index, never the tab stop.
+  const renderRow = (row: TreeRow) => {
+    const index = indexOf.get(row.id) ?? -1
+    const rowProps = {
+      role: "treeitem",
+      "aria-level": row.level,
+      "aria-selected": index === focusedIndex,
+      tabIndex: index === focusedIndex ? 0 : -1,
+      ref: (element: HTMLElement | null) => {
+        if (element === null) {
+          elements.current.delete(row.id)
+        } else {
+          elements.current.set(row.id, element)
+        }
+      },
+      onFocus: () => {
+        setFocusedId(row.id)
+      },
+      onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+        onKeyDown(event, index)
+      },
+      style: { paddingLeft: row.level * INDENT_PIXELS },
+      className: cn(
+        "flex h-7 min-w-0 items-center gap-1.5 rounded-md pr-2 outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50",
+        index === focusedIndex && "bg-sidebar-accent/60"
+      ),
+    } as const
+    if (row.kind === "parent") {
+      const Icon = PARENT_ICONS[row.parent]
+      // The drawn row says every folder open: the state is the walked one's.
+      const expanded = isExpanded(row.id)
+      return (
+        <div
+          key={row.id}
+          {...rowProps}
+          aria-expanded={expanded}
+          onClick={() => {
+            setExpanded(row.id, !expanded)
+          }}
+        >
+          <ChevronRightIcon
+            aria-hidden
+            className={cn(
+              "size-3.5 shrink-0 text-muted-foreground transition-transform",
+              expanded && "rotate-90"
+            )}
+          />
+          <Icon
+            aria-hidden
+            className="size-3.5 shrink-0 text-muted-foreground"
+          />
+          <span
+            className={cn(
+              "truncate",
+              row.level === 1 &&
+                "text-xs font-medium tracking-wide text-muted-foreground uppercase"
+            )}
+          >
+            {row.label}
+          </span>
+        </div>
+      )
+    }
+    if (row.kind === "worktrees-notice") {
+      return (
+        <div key={row.id} {...rowProps} aria-label={row.label}>
+          {row.notice === "reading" ? (
+            <Skeleton className="h-4 flex-1" />
+          ) : (
+            <>
+              <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                {row.label}
+              </span>
+              <Button
+                variant="outline"
+                size="xs"
+                // The row itself takes Enter: one tab stop per row.
+                tabIndex={-1}
+                onClick={onRetryWorktrees}
+              >
+                {t("section.retry")}
+              </Button>
+            </>
+          )}
+        </div>
+      )
+    }
+    if (row.kind === "worktree") {
+      return (
+        <WorktreeMenu
+          key={row.id}
+          row={row}
+          {...rowProps}
+          aria-label={worktreeLabel(row, t)}
+          aria-current={row.worktree.current ? true : undefined}
+          onDoubleClick={() => {
+            onOpenWorktree(row.worktree.path)
+          }}
+        >
+          <WorktreeRowContent row={row} />
+        </WorktreeMenu>
+      )
+    }
+    return (
+      <BranchMenu
+        key={row.id}
+        row={row}
+        {...rowProps}
+        aria-label={rowLabel(row, t)}
+        aria-current={
+          row.kind === "local" && row.branch.isHead ? true : undefined
+        }
+        onClick={() => {
+          onShowTip(row)
+        }}
+        onDoubleClick={() => {
+          onCheckout(row)
+        }}
+      >
+        <BranchRowContent row={row} />
+      </BranchMenu>
+    )
+  }
+
+  const renderNodes = (nodes: readonly TreeNode[]): ReactNode =>
+    nodes.map(({ row, children }) =>
+      children.length === 0 ? (
+        renderRow(row)
+      ) : (
+        <Fragment key={row.id}>
+          {renderRow(row)}
+          <Collapsible open={isExpanded(row.id)}>
+            <CollapsibleContent role="group" className="flex flex-col">
+              {renderNodes(children)}
+            </CollapsibleContent>
+          </Collapsible>
+        </Fragment>
+      )
+    )
+
   return (
     <div
       role="tree"
       aria-label={t("section.label")}
       className="flex flex-col px-1"
     >
-      {rows.map((row, index) => {
-        const rowProps = {
-          role: "treeitem",
-          "aria-level": row.level,
-          "aria-selected": index === focusedIndex,
-          tabIndex: index === focusedIndex ? 0 : -1,
-          ref: (element: HTMLElement | null) => {
-            if (element === null) {
-              elements.current.delete(row.id)
-            } else {
-              elements.current.set(row.id, element)
-            }
-          },
-          onFocus: () => {
-            setFocusedId(row.id)
-          },
-          onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-            onKeyDown(event, index)
-          },
-          style: { paddingLeft: row.level * INDENT_PIXELS },
-          className: cn(
-            "flex h-7 min-w-0 items-center gap-1.5 rounded-md pr-2 outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50",
-            index === focusedIndex && "bg-sidebar-accent/60"
-          ),
-        } as const
-        if (row.kind === "parent") {
-          const Icon = PARENT_ICONS[row.parent]
-          return (
-            <div
-              key={row.id}
-              {...rowProps}
-              aria-expanded={row.expanded}
-              onClick={() => {
-                setExpanded(row.id, !row.expanded)
-              }}
-            >
-              <ChevronRightIcon
-                aria-hidden
-                className={cn(
-                  "size-3.5 shrink-0 text-muted-foreground transition-transform",
-                  row.expanded && "rotate-90"
-                )}
-              />
-              <Icon
-                aria-hidden
-                className="size-3.5 shrink-0 text-muted-foreground"
-              />
-              <span
-                className={cn(
-                  "truncate",
-                  row.level === 1 &&
-                    "text-xs font-medium tracking-wide text-muted-foreground uppercase"
-                )}
-              >
-                {row.label}
-              </span>
-            </div>
-          )
-        }
-        if (row.kind === "worktrees-notice") {
-          return (
-            <div key={row.id} {...rowProps} aria-label={row.label}>
-              {row.notice === "reading" ? (
-                <Skeleton className="h-4 flex-1" />
-              ) : (
-                <>
-                  <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                    {row.label}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    // The row itself takes Enter: one tab stop per row.
-                    tabIndex={-1}
-                    onClick={onRetryWorktrees}
-                  >
-                    {t("section.retry")}
-                  </Button>
-                </>
-              )}
-            </div>
-          )
-        }
-        if (row.kind === "worktree") {
-          return (
-            <WorktreeMenu
-              key={row.id}
-              row={row}
-              {...rowProps}
-              aria-label={worktreeLabel(row, t)}
-              aria-current={row.worktree.current ? true : undefined}
-              onDoubleClick={() => {
-                onOpenWorktree(row.worktree.path)
-              }}
-            >
-              <WorktreeRowContent row={row} />
-            </WorktreeMenu>
-          )
-        }
-        return (
-          <BranchMenu
-            key={row.id}
-            row={row}
-            {...rowProps}
-            aria-label={rowLabel(row, t)}
-            aria-current={
-              row.kind === "local" && row.branch.isHead ? true : undefined
-            }
-            onClick={() => {
-              onShowTip(row)
-            }}
-            onDoubleClick={() => {
-              onCheckout(row)
-            }}
-          >
-            <BranchRowContent row={row} />
-          </BranchMenu>
-        )
-      })}
+      {renderNodes(nestRows(drawn))}
     </div>
   )
 }
