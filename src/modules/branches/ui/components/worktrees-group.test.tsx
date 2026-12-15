@@ -87,15 +87,16 @@ describe("The sidebar's work trees", () => {
 
     const linked = await linkedRow()
     const rows = within(await tree()).getAllByRole("treeitem")
-    const names = rows.map((row) => row.textContent)
+    const section = async (name: string) =>
+      rows.indexOf(within(await tree()).getByRole("treeitem", { name }))
     const main = within(await tree()).getByRole("treeitem", {
       name: /^gitzourite, .*, principal, worktree courant$/,
     })
 
-    expect(names.indexOf("Locales")).toBeLessThan(names.indexOf("Worktrees"))
-    expect(names.indexOf("Worktrees")).toBeLessThan(rows.indexOf(main))
+    expect(await section("Locales")).toBeLessThan(await section("Worktrees"))
+    expect(await section("Worktrees")).toBeLessThan(rows.indexOf(main))
     expect(rows.indexOf(main)).toBeLessThan(rows.indexOf(linked))
-    expect(rows.indexOf(linked)).toBeLessThan(names.indexOf("Distantes"))
+    expect(rows.indexOf(linked)).toBeLessThan(await section("Distantes"))
     expect(main).toHaveAttribute("aria-current", "true")
     expect(linked).not.toHaveAttribute("aria-current")
   })
@@ -181,7 +182,7 @@ describe("The sidebar's work trees", () => {
     const rows = within(await tree()).getAllByRole("treeitem")
     expect(
       rows.map((row) => row.getAttribute("aria-label") ?? row.textContent)
-    ).toEqual(["Worktrees", `gitzourite-revue, ${BRANCH}`])
+    ).toEqual(["Worktrees1", `gitzourite-revue, ${BRANCH}`])
   })
 
   it("forces a removal once its confirmation names the folder and what is lost", async () => {

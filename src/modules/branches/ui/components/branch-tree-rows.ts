@@ -65,7 +65,10 @@ export function worktreeEntries(
   }))
 }
 
-/** One row of the tree, flattened, as the keyboard walks it. */
+/** The parents the reader opened or closed, by id; the others stand as they start. */
+export type Folds = ReadonlyMap<string, boolean>
+
+/** One row of the tree, flattened. */
 export type TreeRow =
   | {
       readonly kind: "parent"
@@ -74,6 +77,8 @@ export type TreeRow =
       readonly level: number
       readonly label: string
       readonly expanded: boolean
+      /** How many branches or work trees it holds; null until they are read. */
+      readonly count: number | null
     }
   | {
       readonly kind: "local"
@@ -122,37 +127,48 @@ export interface SectionLabels {
   readonly worktreesFailed: string
 }
 
-interface Walk {
-  readonly isOpen: (id: string) => boolean
-  readonly rows: TreeRow[]
+/** Whether a parent is open, given how it starts. */
+type IsOpen = (id: string, startsOpen: boolean) => boolean
+
+interface FolderWalk<Leaf> {
+  /** What the folders' ids start with: their section or remote. */
+  readonly scope: string
+  readonly foldersStartOpen: boolean
+  readonly isOpen: IsOpen
+  readonly leafRow: (label: string, leaf: Leaf, level: number) => TreeRow
 }
 
-function walk<Leaf>(
+function leafCount<Leaf>(nodes: readonly BranchTreeNode<Leaf>[]): number {
+  return nodes.reduce(
+    (count, node) =>
+      count + (node.kind === "branch" ? 1 : leafCount(node.children)),
+    0
+  )
+}
+
+function folderRows<Leaf>(
   nodes: readonly BranchTreeNode<Leaf>[],
-  scope: string,
   level: number,
-  { isOpen, rows }: Walk,
-  leafRow: (label: string, leaf: Leaf, level: number) => TreeRow
-): void {
-  for (const node of nodes) {
+  walk: FolderWalk<Leaf>
+): readonly TreeRow[] {
+  return nodes.flatMap((node): readonly TreeRow[] => {
     if (node.kind === "branch") {
-      rows.push(leafRow(node.label, node.leaf, level))
-      continue
+      return [walk.leafRow(node.label, node.leaf, level)]
     }
-    const id = `${scope}/folder:${node.path}`
-    const expanded = isOpen(id)
-    rows.push({
-      kind: "parent",
-      parent: "folder",
-      id,
-      level,
-      label: node.label,
-      expanded,
-    })
-    if (expanded) {
-      walk(node.children, scope, level + 1, { isOpen, rows }, leafRow)
-    }
-  }
+    const id = `${walk.scope}/folder:${node.path}`
+    return [
+      {
+        kind: "parent",
+        parent: "folder",
+        id,
+        level,
+        label: node.label,
+        expanded: walk.isOpen(id, walk.foldersStartOpen),
+        count: leafCount(node.children),
+      },
+      ...folderRows(node.children, level + 1, walk),
+    ]
+  })
 }
 
 /**
@@ -164,18 +180,19 @@ function walk<Leaf>(
 function worktreeRows(
   state: WorktreesState,
   filter: string,
-  isOpen: (id: string) => boolean,
+  isOpen: IsOpen,
   labels: SectionLabels
 ): readonly TreeRow[] {
   const filtering = filter.trim() !== ""
   const id = "worktrees"
-  const section = (expanded: boolean): TreeRow => ({
+  const section = (count: number | null): TreeRow => ({
     kind: "parent",
     parent: "worktrees-section",
     id,
     level: 1,
     label: labels.worktrees,
-    expanded,
+    expanded: isOpen(id, true),
+    count,
   })
   if (state.kind !== "read") {
     if (filtering) {
@@ -191,7 +208,7 @@ function worktreeRows(
           : labels.worktreesFailed,
       notice: state.kind,
     }
-    return isOpen(id) ? [section(true), notice] : [section(false)]
+    return [section(null), notice]
   }
   if (state.worktrees.length <= 1) {
     return []
@@ -204,11 +221,8 @@ function worktreeRows(
   if (shown.length === 0) {
     return []
   }
-  if (!isOpen(id)) {
-    return [section(false)]
-  }
   return [
-    section(true),
+    section(shown.length),
     ...shown.map((worktree): TreeRow => ({
       kind: "worktree",
       id: `worktree:${worktree.path}`,
@@ -220,20 +234,22 @@ function worktreeRows(
 }
 
 /**
- * The rows the tree shows: Local, then the work trees, then Remote by
- * remote, branches in folders by prefix, what is collapsed left out. A
- * filter keeps only the branches and work trees it matches, every folder
- * open, and drops empty sections.
+ * Every row of the tree, those under a closed parent included: Local, then
+ * the work trees, then Remote by remote, branches in folders by prefix. A
+ * remote's folders start closed, since it holds everyone's branches; the
+ * rest starts open. A filter keeps only the branches and work trees it
+ * matches, every parent open, and drops empty sections.
  */
 export function treeRows(
   list: BranchList,
   worktrees: WorktreesState,
   filter: string,
-  collapsed: ReadonlySet<string>,
+  folds: Folds,
   labels: SectionLabels
 ): readonly TreeRow[] {
   const filtering = filter.trim() !== ""
-  const isOpen = (id: string) => filtering || !collapsed.has(id)
+  const isOpen: IsOpen = (id, startsOpen) =>
+    filtering || (folds.get(id) ?? startsOpen)
   const rows: TreeRow[] = []
   const local = list.local.filter(({ name }) => matchesFilter(name, filter))
   const remote = list.remote.filter((branch) =>
@@ -242,32 +258,36 @@ export function treeRows(
 
   if (local.length > 0 || !filtering) {
     const id = "local"
-    rows.push({
-      kind: "parent",
-      parent: "local-section",
-      id,
-      level: 1,
-      label: labels.local,
-      expanded: isOpen(id),
-    })
-    if (isOpen(id)) {
-      walk(
+    rows.push(
+      {
+        kind: "parent",
+        parent: "local-section",
+        id,
+        level: 1,
+        label: labels.local,
+        expanded: isOpen(id, true),
+        count: local.length,
+      },
+      ...folderRows(
         branchTree(local, ({ name }) => name),
-        "local",
         2,
-        { isOpen, rows },
-        (label, branch, level) => ({
-          kind: "local",
-          id: `local:${branch.name}`,
-          level,
-          label,
-          branch,
-        })
+        {
+          scope: id,
+          foldersStartOpen: true,
+          isOpen,
+          leafRow: (label, branch, level) => ({
+            kind: "local",
+            id: `local:${branch.name}`,
+            level,
+            label,
+            branch,
+          }),
+        }
       )
-    }
+    )
   }
   rows.push(...worktreeRows(worktrees, filter, isOpen, labels))
-  if (remote.length > 0 || (!filtering && list.remote.length > 0)) {
+  if (remote.length > 0) {
     const id = "remote"
     rows.push({
       kind: "parent",
@@ -275,38 +295,55 @@ export function treeRows(
       id,
       level: 1,
       label: labels.remote,
-      expanded: isOpen(id),
+      expanded: isOpen(id, true),
+      count: remote.length,
     })
-    if (isOpen(id)) {
-      for (const group of remoteBranchesByRemote(remote)) {
-        const groupId = `remote:${group.remote}`
-        rows.push({
+    for (const group of remoteBranchesByRemote(remote)) {
+      const groupId = `remote:${group.remote}`
+      rows.push(
+        {
           kind: "parent",
           parent: "remote",
           id: groupId,
           level: 2,
           label: group.remote,
-          expanded: isOpen(groupId),
-        })
-        if (isOpen(groupId)) {
-          walk(
-            branchTree(group.branches, ({ name }) => name),
-            groupId,
-            3,
-            { isOpen, rows },
-            (label, branch, level) => ({
+          expanded: isOpen(groupId, true),
+          count: group.branches.length,
+        },
+        ...folderRows(
+          branchTree(group.branches, ({ name }) => name),
+          3,
+          {
+            scope: groupId,
+            foldersStartOpen: false,
+            isOpen,
+            leafRow: (label, branch, level) => ({
               kind: "remote",
               id: `remote-branch:${remoteBranchLabel(branch)}`,
               level,
               label,
               branch,
-            })
-          )
-        }
-      }
+            }),
+          }
+        )
+      )
     }
   }
   return rows
+}
+
+/** The rows the keyboard walks: those under a closed parent left out. */
+export function walkedRows(rows: readonly TreeRow[]): readonly TreeRow[] {
+  const walked: TreeRow[] = []
+  let closedLevel = Infinity
+  for (const row of rows) {
+    if (row.level > closedLevel) {
+      continue
+    }
+    walked.push(row)
+    closedLevel = row.kind === "parent" && !row.expanded ? row.level : Infinity
+  }
+  return walked
 }
 
 /** The row a row sits under, for Left: the nearest one a level up. */

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 
 import { MOCK_REPOSITORIES } from "@/modules/repositories/infrastructure/mock/mock-machine"
-import { renderWithRepository } from "@/test/branches"
+import { openRemoteFolder, renderWithRepository } from "@/test/branches"
 import { instantMocks } from "@/test/render-app"
 
 const { gitzourite, lanterne } = MOCK_REPOSITORIES
@@ -66,6 +66,7 @@ describe("Pull into a branch, from its menu", () => {
     const repository = mocks.world.repository(gitzourite.path)
     renderWithRepository(gitzourite, mocks)
 
+    await openRemoteFolder("feat")
     const menu = await openMenu(/^origin\/feat\/cherry-pick$/)
     await userEvent.click(
       within(menu).getByRole("menuitem", {

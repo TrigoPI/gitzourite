@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest"
 import { MOCK_REPOSITORIES } from "@/modules/repositories/infrastructure/mock/mock-machine"
 import { GatewayError } from "@/shared/application"
 import type { MockEnvironment } from "@/shared/infrastructure/mock/mock-environment"
+import { openRemoteFolder } from "@/test/branches"
 import { giveElementsASize } from "@/test/history"
 import { openBranches } from "@/test/integration"
 import { instantMocks, renderApp } from "@/test/render-app"
@@ -70,7 +71,7 @@ describe("BranchesSection", () => {
     expect(
       await branchItem(/^fix\/onglets, branche distante supprimée$/)
     ).toBeInTheDocument()
-    expect(await branchItem(/^origin\/feat\/export-pdf$/)).toBeInTheDocument()
+    expect(await branchItem(/^origin\/main$/)).toBeInTheDocument()
   })
 
   it("checks a branch out with Enter, and every view follows", async () => {
@@ -93,6 +94,7 @@ describe("BranchesSection", () => {
   it("checks a remote branch out through a new tracking branch on double click", async () => {
     renderGitzourite()
 
+    await openRemoteFolder("feat")
     await userEvent.dblClick(await branchItem(/^origin\/feat\/export-pdf$/))
 
     expect(
@@ -113,6 +115,7 @@ describe("BranchesSection", () => {
       await branchItem(new RegExp(`^${behind}, 2 commits à tirer$`))
     ).toBeInTheDocument()
 
+    await openRemoteFolder("feat")
     await userEvent.dblClick(await branchItem(new RegExp(`^origin/${behind}$`)))
 
     expect(
@@ -135,6 +138,7 @@ describe("BranchesSection", () => {
     repository.setRemoteBranch(pushed)
     renderGitzourite(mocks)
 
+    await openRemoteFolder(ahead.split("/")[0] ?? "")
     await userEvent.dblClick(await branchItem(new RegExp(`^origin/${ahead}$`)))
 
     const message = await screen.findByText(
@@ -178,6 +182,7 @@ describe("BranchesSection", () => {
     })
     renderGitzourite(mocks)
 
+    await openRemoteFolder("feat")
     await userEvent.dblClick(await branchItem(new RegExp(`^origin/${behind}$`)))
 
     const message = await screen.findByText(
@@ -320,6 +325,23 @@ describe("BranchesSection", () => {
     ).toBeInTheDocument()
   })
 
+  it("starts with a remote's folders closed, and opens them on a click", async () => {
+    renderGitzourite()
+    await branchItem(/^origin\/main$/)
+    const exported = { name: "origin/feat/export-pdf" }
+
+    expect(
+      within(await tree()).queryByRole("treeitem", exported)
+    ).not.toBeInTheDocument()
+    expect(await firstItem(/^feat$/)).toHaveAttribute("aria-expanded", "true")
+
+    await openRemoteFolder("feat")
+
+    expect(
+      within(await tree()).getByRole("treeitem", exported)
+    ).toBeInTheDocument()
+  })
+
   it("filters the branches by name", async () => {
     renderGitzourite()
     await tree()
@@ -332,7 +354,7 @@ describe("BranchesSection", () => {
     const items = within(await tree()).getAllByRole("treeitem")
     expect(
       items.map((item) => item.getAttribute("aria-label") ?? item.textContent)
-    ).toEqual(["Distantes", "origin", "feat", "origin/feat/export-pdf"])
+    ).toEqual(["Distantes1", "origin1", "feat1", "origin/feat/export-pdf"])
   })
 
   it("says the branches failed, and tries again", async () => {

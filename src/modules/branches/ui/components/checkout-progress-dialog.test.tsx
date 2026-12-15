@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest"
 import { parseCommitSha } from "@/modules/history"
 import { MOCK_REPOSITORIES } from "@/modules/repositories/infrastructure/mock/mock-machine"
 import type { MockClock } from "@/shared/infrastructure/mock/mock-clock"
+import { openRemoteFolder } from "@/test/branches"
 import { giveElementsASize } from "@/test/history"
 import { instantMocks, renderApp } from "@/test/render-app"
 import { instantRepositories, known } from "@/test/repositories"
@@ -129,6 +130,7 @@ describe("CheckoutProgressDialog", () => {
   it("names the remote branch and the local one checked out through it", async () => {
     const { release } = renderGitzourite({ held: true })
 
+    await openRemoteFolder("feat")
     await userEvent.dblClick(await branchItem(/^origin\/feat\/export-pdf$/))
 
     expect(
