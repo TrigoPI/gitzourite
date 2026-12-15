@@ -24,6 +24,12 @@ export interface WorkingCopy {
   stageAll(repository: RepositoryPath): Promise<void>
   unstageAll(repository: RepositoryPath): Promise<void>
   /**
+   * Throws away an unstaged change: a tracked file goes back to what the
+   * index holds, so what is staged of it stays; an untracked file is
+   * deleted.
+   */
+  discard(repository: RepositoryPath, change: FileChange): Promise<void>
+  /**
    * Puts the index and the work tree back to HEAD and deletes the untracked
    * files; ignored files stay. Refused while an operation is in progress or
    * files are unmerged.

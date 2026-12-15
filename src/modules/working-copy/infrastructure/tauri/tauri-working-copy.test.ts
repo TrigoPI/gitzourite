@@ -115,6 +115,18 @@ function fakeRust(): MockWorkTree {
       case "unstage_all":
         tree.unstageAll()
         return null
+      case "discard_file_changes": {
+        const path = String(commandArgument(args, "file"))
+        if (tree.isConflicted(path)) {
+          return tauriRejection({
+            kind: "unmerged-files",
+            message: `${path} is unmerged`,
+            details: null,
+          })
+        }
+        tree.discardUnstaged(path)
+        return null
+      }
       case "discard_all_changes":
         if (tree.conflicted.length > 0) {
           return tauriRejection({
@@ -173,6 +185,7 @@ describe("TauriWorkingCopy", () => {
 
     await workingCopy.unstage(CANOPEE, RENAMED)
     await workingCopy.stage(CANOPEE, MODIFIED)
+    await workingCopy.discard(CANOPEE, UNTRACKED)
     await workingCopy.diff(CANOPEE, {
       path: "notes/été.md",
       oldPath: null,
@@ -190,6 +203,10 @@ describe("TauriWorkingCopy", () => {
       {
         command: "stage_file",
         args: { path: CANOPEE, file: { path: "a b.ts", oldPath: null } },
+      },
+      {
+        command: "discard_file_changes",
+        args: { path: CANOPEE, file: "notes/été.md" },
       },
       {
         command: "working_file_diff",

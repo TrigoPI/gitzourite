@@ -61,6 +61,17 @@ export class MockWorkingCopy implements WorkingCopy {
     this.#workTree(repository).unstageAll()
   }
 
+  async discard(repository: RepositoryPath, change: FileChange): Promise<void> {
+    await this.#clock.sleep(MOCK_LATENCY.write)
+    const workTree = this.#workTree(repository)
+    if (workTree.isConflicted(change.path)) {
+      throw new GatewayError("conflict", {
+        details: `${change.path} is unmerged`,
+      })
+    }
+    workTree.discardUnstaged(change.path)
+  }
+
   async discardAll(
     repository: RepositoryPath
   ): Promise<Result<void, DiscardFailure>> {

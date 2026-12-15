@@ -133,6 +133,38 @@ export function describeWorkingCopyContract(
       ).rejects.toMatchObject({ name: "GatewayError", kind: "conflict" })
     })
 
+    it("discards one unstaged change, and no other", async () => {
+      const { workingCopy, repository, modified, untracked } = createFixture()
+
+      await workingCopy.discard(repository, modified)
+
+      const status = await workingCopy.status(repository)
+      expect(paths(status.unstaged)).not.toContain(modified.path)
+      expect(paths(status.unstaged)).toContain(untracked.path)
+    })
+
+    it("discards an untracked file, and nothing staged", async () => {
+      const { workingCopy, repository, untracked, added } = createFixture()
+
+      await workingCopy.discard(repository, untracked)
+
+      const status = await workingCopy.status(repository)
+      expect(paths(status.unstaged)).not.toContain(untracked.path)
+      expect(paths(status.staged)).toContain(added.path)
+    })
+
+    it("refuses to discard an unmerged file", async () => {
+      const { workingCopy, repository, conflicted } = createFixture()
+
+      await expect(
+        workingCopy.discard(repository, {
+          status: "modified",
+          path: conflicted,
+          oldPath: null,
+        })
+      ).rejects.toMatchObject({ name: "GatewayError", kind: "conflict" })
+    })
+
     it("refuses to discard while files are unmerged", async () => {
       const { workingCopy, repository, modified } = createFixture()
 

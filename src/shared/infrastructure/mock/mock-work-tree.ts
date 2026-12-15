@@ -238,6 +238,14 @@ export class MockWorkTree {
   }
 
   /**
+   * Throws away the unstaged change of `path`, as `git restore --worktree`
+   * (or `git clean` for an untracked file): what is staged of it stays.
+   */
+  discardUnstaged(path: string): void {
+    this.#unstaged.delete(path)
+  }
+
+  /**
    * What discarding every change leaves: nothing staged, nothing changed,
    * no untracked file, as `reset --hard` then `clean -fd` do.
    */

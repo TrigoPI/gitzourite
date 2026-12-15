@@ -61,6 +61,15 @@ export class TauriWorkingCopy implements WorkingCopy {
     return askRust("unstage_all", { path: repository }, nothingDto, nothing)
   }
 
+  discard(repository: RepositoryPath, { path }: FileChange): Promise<void> {
+    return askRust(
+      "discard_file_changes",
+      { path: repository, file: path },
+      nothingDto,
+      nothing
+    )
+  }
+
   async discardAll(
     repository: RepositoryPath
   ): Promise<Result<void, DiscardFailure>> {
