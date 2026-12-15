@@ -136,7 +136,7 @@ Dependencies point inward only, enforced by `no-restricted-imports` in `eslint.c
 
 ## Text
 
-- Every user-facing string is translated, French and English, through i18next. French is the default and the source; `fr.json` and `en.json` must have the same keys, checked both ways. Keys are typed from `fr.json`. Git vocabulary stays as developers say it (commit, branch, merge, push, pull, cherry-pick, rebase).
+- Every user-facing string is translated, French and English, through i18next. French is the default, whatever the system's language, until the user chooses another, which is kept as the theme is; it is also the source: `fr.json` and `en.json` must have the same keys, checked both ways. Keys are typed from `fr.json`. Git vocabulary stays as developers say it (commit, branch, merge, push, pull, cherry-pick, rebase).
 - Dates and numbers go through `Intl`, in the reader's language and time zone.
 
 ## UI
