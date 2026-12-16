@@ -6,7 +6,9 @@
     "openRecent": "Ouvrir {{name}}",
     "clone": "Cloner un dépôt",
     "cloneEllipsis": "Cloner un dépôt…",
-    "closeTab": "Fermer l’onglet"
+    "closeTab": "Fermer l’onglet",
+    "moveTabLeft": "Déplacer l’onglet à gauche",
+    "moveTabRight": "Déplacer l’onglet à droite"
   },
   "tabs": {
     "label": "Dépôts ouverts",

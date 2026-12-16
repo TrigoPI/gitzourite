@@ -5,10 +5,15 @@ mod github;
 mod watcher;
 mod web_page;
 
+use tauri::{Manager, RunEvent, Window, WindowEvent};
+
+/// The window `tauri.conf.json` declares, the only one the app opens.
+const MAIN_WINDOW: &str = "main";
+
 /// Starts the GitZourite window. Commands and plugins are registered here as
 /// the modules that need them land.
 pub fn run() -> tauri::Result<()> {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
         // The folder pickers of "Open a repository" and "Clone".
         .plugin(tauri_plugin_dialog::init())
         // Open tabs and recent repositories.
@@ -27,6 +32,15 @@ pub fn run() -> tauri::Result<()> {
         )
         // The repositories watched for changes made outside the app.
         .manage(watcher::Watchers::default())
+        // Closing the window keeps the app running, as Mail or Slack do: the
+        // window is only hidden, with its tabs and state, and the Dock icon
+        // shows it again. Quit (Cmd+Q) ends the app.
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                hide(window);
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             commands::inspect_repository,
             commands::clone_repository,
@@ -91,5 +105,35 @@ pub fn run() -> tauri::Result<()> {
             commands::save_github_token,
             commands::forget_github_token,
         ])
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())?;
+    app.run(|app, event| {
+        if let RunEvent::Reopen {
+            has_visible_windows: false,
+            ..
+        } = event
+        {
+            show_main_window(app);
+        }
+    });
+    Ok(())
+}
+
+/// Hides a window whose close was asked for. A window in full screen leaves
+/// it first: hidden there, macOS would leave its empty space behind.
+fn hide(window: &Window) {
+    if window.is_fullscreen().unwrap_or(false) {
+        // Best effort: if it fails, hiding still takes the window away.
+        let _ = window.set_fullscreen(false);
+    }
+    // Nothing to tell the user if it fails: the window simply stays.
+    let _ = window.hide();
+}
+
+/// Shows the hidden window again and gives it the keyboard.
+fn show_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+        // Best effort, as in `hide`: a failure leaves the window as it was.
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
 }

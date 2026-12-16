@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react"
 
+import type { MergeMethod } from "../../domain/merge"
 import type { PullRequestDetail } from "../../domain/pull-request"
 import type { PullRequestTarget } from "./use-pull-requests"
 
@@ -11,6 +12,11 @@ export interface MergeStart {
    * merged, so a push made since is refused rather than merged unseen.
    */
   readonly pullRequest: PullRequestDetail
+  /**
+   * The method it opens on, as picked from the merge button's menu; null:
+   * the repository's preferred one.
+   */
+  readonly method: MergeMethod | null
 }
 
 /**

@@ -9,20 +9,37 @@ import type {
 } from "./pull-request"
 
 /**
- * How GitHub lands a pull request: a merge commit, or its changes squashed
- * into one commit. GitHub's third method, rebase, is not offered in V1.
+ * How GitHub lands a pull request: a merge commit, its changes squashed
+ * into one commit, or its commits rebased onto the target one by one.
  */
-export type MergeMethod = "merge" | "squash"
+export type MergeMethod = "merge" | "squash" | "rebase"
 
-/** Every method V1 offers, in the order the merge dialog lists them. */
-const MERGE_METHODS: readonly MergeMethod[] = ["merge", "squash"]
+/** Every method, in the order the merge dialog and its menu list them. */
+export const MERGE_METHODS: readonly MergeMethod[] = [
+  "merge",
+  "squash",
+  "rebase",
+]
+
+/**
+ * The methods that write a commit of their own, whose message the user
+ * words. A rebase replays the pull request's commits as they are: GitHub
+ * takes no message for it.
+ */
+export type WordedMergeMethod = Exclude<MergeMethod, "rebase">
+
+export function isWordedMergeMethod(
+  method: MergeMethod
+): method is WordedMergeMethod {
+  return method !== "rebase"
+}
 
 /** Which methods the repository's settings on GitHub allow. */
 export type AllowedMergeMethods = Readonly<Record<MergeMethod, boolean>>
 
 /**
  * The method the merge dialog starts on: the first the repository allows,
- * or null when it allows none V1 offers (a rebase-only repository).
+ * or null when it allows none.
  */
 export function preferredMergeMethod(
   allowed: AllowedMergeMethods
@@ -43,7 +60,7 @@ export interface MergeMessage {
  */
 export function defaultMergeMessage(
   pullRequest: Pick<PullRequestSummary, "number" | "title" | "source">,
-  method: MergeMethod
+  method: WordedMergeMethod
 ): MergeMessage {
   const { number, title, source } = pullRequest
   switch (method) {
@@ -84,7 +101,7 @@ export interface MergeMessageEdits {
  */
 export function editedMergeMessage(
   pullRequest: Pick<PullRequestSummary, "number" | "title" | "source">,
-  method: MergeMethod,
+  method: WordedMergeMethod,
   edits: MergeMessageEdits
 ): MergeMessage {
   const preset = defaultMergeMessage(pullRequest, method)
@@ -94,25 +111,31 @@ export function editedMergeMessage(
   }
 }
 
+/**
+ * How a pull request lands: a method that writes a commit carries its
+ * message; a rebase carries none, having no commit of its own to word.
+ */
+export type MergeLanding =
+  | { readonly method: WordedMergeMethod; readonly message: MergeMessage }
+  | { readonly method: "rebase" }
+
 /** What the user chose in the merge dialog. */
-export interface MergeChoice {
-  readonly method: MergeMethod
-  readonly message: MergeMessage
+export type MergeChoice = MergeLanding & {
   /** Off unless the user ticks it. */
   readonly deleteSourceBranch: boolean
 }
 
-/** A merge, as sent to GitHub. */
-export interface MergeRequest {
+/**
+ * A merge, as sent to GitHub. Its message, when its method has one, is
+ * trimmed and its title never empty.
+ */
+export type MergeRequest = MergeLanding & {
   readonly number: PullRequestNumber
   /**
    * The head the user saw: GitHub refuses the merge if the branch moved
    * since, so nothing unseen is merged.
    */
   readonly expectedHead: CommitSha
-  readonly method: MergeMethod
-  /** Trimmed; the title is never empty. */
-  readonly message: MergeMessage
   /** The source branch to delete once merged; null to keep it. */
   readonly deleteSourceBranch: BranchName | null
 }
@@ -135,19 +158,33 @@ export function mergeRequestOf(
   pullRequest: PullRequestDetail,
   choice: MergeChoice
 ): Result<MergeRequest, MergeChoiceProblem> {
-  const title = choice.message.title.trim()
-  if (title === "") {
+  const landing = trimmedLanding(choice)
+  if (landing === null) {
     return fail({ kind: "empty-title" })
   }
   const deletes =
     choice.deleteSourceBranch && canDeleteSourceBranch(pullRequest)
   return succeed({
+    ...landing,
     number: pullRequest.number,
     expectedHead: pullRequest.headSha,
-    method: choice.method,
-    message: { title, body: choice.message.body.trim() },
     deleteSourceBranch: deletes ? pullRequest.source.branch : null,
   })
+}
+
+/** The landing with its message trimmed; null when its title is blank. */
+function trimmedLanding(landing: MergeLanding): MergeLanding | null {
+  if (landing.method === "rebase") {
+    return { method: landing.method }
+  }
+  const title = landing.message.title.trim()
+  if (title === "") {
+    return null
+  }
+  return {
+    method: landing.method,
+    message: { title, body: landing.message.body.trim() },
+  }
 }
 
 /** What became of the source branch after a merge. */

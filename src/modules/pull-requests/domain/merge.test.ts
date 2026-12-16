@@ -8,6 +8,7 @@ import {
   chosenMergeMethod,
   defaultMergeMessage,
   editedMergeMessage,
+  isWordedMergeMethod,
   mergeRequestOf,
   preferredMergeMethod,
   type MergeChoice,
@@ -47,15 +48,27 @@ const CHOICE: MergeChoice = {
 
 describe("preferredMergeMethod", () => {
   it("starts on a merge commit when allowed", () => {
-    expect(preferredMergeMethod({ merge: true, squash: true })).toBe("merge")
+    expect(
+      preferredMergeMethod({ merge: true, squash: true, rebase: true })
+    ).toBe("merge")
   })
 
   it("starts on the one method allowed", () => {
-    expect(preferredMergeMethod({ merge: false, squash: true })).toBe("squash")
+    expect(
+      preferredMergeMethod({ merge: false, squash: true, rebase: false })
+    ).toBe("squash")
   })
 
-  it("has none to offer on a repository that allows neither", () => {
-    expect(preferredMergeMethod({ merge: false, squash: false })).toBeNull()
+  it("starts on a rebase on a repository that allows only that", () => {
+    expect(
+      preferredMergeMethod({ merge: false, squash: false, rebase: true })
+    ).toBe("rebase")
+  })
+
+  it("has none to offer on a repository that allows none", () => {
+    expect(
+      preferredMergeMethod({ merge: false, squash: false, rebase: false })
+    ).toBeNull()
   })
 })
 
@@ -77,25 +90,47 @@ describe("defaultMergeMessage", () => {
 
 describe("chosenMergeMethod", () => {
   it("stays on the method picked while it is allowed", () => {
-    expect(chosenMergeMethod("squash", { merge: true, squash: true })).toBe(
-      "squash"
-    )
+    expect(
+      chosenMergeMethod("squash", { merge: true, squash: true, rebase: true })
+    ).toBe("squash")
   })
 
   it("falls back to the preferred method when the one picked is disallowed", () => {
-    expect(chosenMergeMethod("merge", { merge: false, squash: true })).toBe(
-      "squash"
-    )
+    expect(
+      chosenMergeMethod("merge", { merge: false, squash: true, rebase: false })
+    ).toBe("squash")
   })
 
   it("starts on the preferred method before any pick", () => {
-    expect(chosenMergeMethod(null, { merge: true, squash: true })).toBe("merge")
+    expect(
+      chosenMergeMethod(null, { merge: true, squash: true, rebase: true })
+    ).toBe("merge")
   })
 
-  it("has none when the repository allows neither", () => {
-    expect(chosenMergeMethod("merge", { merge: false, squash: false })).toBe(
-      null
-    )
+  it("stays on a rebase picked while it is allowed", () => {
+    expect(
+      chosenMergeMethod("rebase", { merge: true, squash: true, rebase: true })
+    ).toBe("rebase")
+  })
+
+  it("falls back from a disallowed rebase to the preferred method", () => {
+    expect(
+      chosenMergeMethod("rebase", { merge: false, squash: true, rebase: false })
+    ).toBe("squash")
+  })
+
+  it("has none when the repository allows none", () => {
+    expect(
+      chosenMergeMethod("merge", { merge: false, squash: false, rebase: false })
+    ).toBe(null)
+  })
+})
+
+describe("isWordedMergeMethod", () => {
+  it("words the commit of a merge commit or a squash, not a rebase's", () => {
+    expect(isWordedMergeMethod("merge")).toBe(true)
+    expect(isWordedMergeMethod("squash")).toBe(true)
+    expect(isWordedMergeMethod("rebase")).toBe(false)
   })
 })
 
@@ -157,6 +192,23 @@ describe("mergeRequestOf", () => {
     expect(mergeRequestOf(pullRequest(true), CHOICE)).toMatchObject({
       ok: true,
       value: { deleteSourceBranch: null },
+    })
+  })
+
+  it("asks for a rebase with no message, a blank title being no matter", () => {
+    expect(
+      mergeRequestOf(pullRequest(), {
+        method: "rebase",
+        deleteSourceBranch: false,
+      })
+    ).toEqual({
+      ok: true,
+      value: {
+        number: 42,
+        expectedHead: HEAD,
+        method: "rebase",
+        deleteSourceBranch: null,
+      },
     })
   })
 

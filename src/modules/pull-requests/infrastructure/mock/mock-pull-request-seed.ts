@@ -264,7 +264,7 @@ function pullRequest(shape: SeedShape): MockPullRequestSeed {
 }
 
 const NOMINAL: MockGitHubRepositorySeed = {
-  allowed: { merge: true, squash: true },
+  allowed: { merge: true, squash: true, rebase: true },
   pullRequests: [
     pullRequest({
       repository: "gitzourite",
@@ -372,7 +372,7 @@ const NOMINAL: MockGitHubRepositorySeed = {
 }
 
 const CONFLICT: MockGitHubRepositorySeed = {
-  allowed: { merge: false, squash: true },
+  allowed: { merge: false, squash: true, rebase: false },
   pullRequests: [
     pullRequest({
       repository: "canopee",
@@ -399,7 +399,7 @@ const CONFLICT: MockGitHubRepositorySeed = {
 }
 
 const EMPTY: MockGitHubRepositorySeed = {
-  allowed: { merge: true, squash: true },
+  allowed: { merge: true, squash: true, rebase: true },
   pullRequests: [],
 }
 

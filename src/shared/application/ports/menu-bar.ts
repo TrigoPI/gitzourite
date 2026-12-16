@@ -1,10 +1,12 @@
 import { assertNever } from "@/shared/domain"
 
-/** Cmd and a letter, with Shift or not: Cmd is implied. */
+/** Cmd and a key, with Shift or not, and Option: Cmd is implied. */
 export interface MenuBarShortcut {
-  /** Uppercase: "P". */
+  /** An uppercase letter, "P", or an arrow, "Left" or "Right". */
   readonly letter: string
   readonly shift: boolean
+  /** Left out by a shortcut without Option. */
+  readonly alt?: boolean
 }
 
 /** An entry that does something in the app when chosen. */

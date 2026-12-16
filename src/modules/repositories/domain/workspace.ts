@@ -126,3 +126,61 @@ export function recordRecent(
     ...recents.filter((recent) => recent.path !== repository.path),
   ].slice(0, RECENT_REPOSITORIES_LIMIT)
 }
+
+/**
+ * Moves the tab of `path` to `toIndex` among the tabs, the others keeping
+ * their order. An index past either end is the end; a path with no tab, or
+ * a tab already there, changes nothing.
+ */
+export function moveTabInWorkspace(
+  workspace: RepositoryWorkspace,
+  path: RepositoryPath,
+  toIndex: number
+): RepositoryWorkspace {
+  const fromIndex = workspace.tabs.findIndex((tab) => tab.path === path)
+  const moved = workspace.tabs[fromIndex]
+  if (moved === undefined) {
+    return workspace
+  }
+  const target = Math.min(Math.max(toIndex, 0), workspace.tabs.length - 1)
+  if (target === fromIndex) {
+    return workspace
+  }
+  const others = workspace.tabs.filter((tab) => tab.path !== path)
+  return {
+    ...workspace,
+    tabs: [...others.slice(0, target), moved, ...others.slice(target)],
+  }
+}
+
+/** Which way the tab shown moves: towards the first tab, or the last. */
+export type TabDirection = "left" | "right"
+
+/**
+ * Moves the tab shown one place `direction`; at that end, or with no tab
+ * shown, nothing changes.
+ */
+export function moveActiveTab(
+  workspace: RepositoryWorkspace,
+  direction: TabDirection
+): RepositoryWorkspace {
+  const { activePath } = workspace
+  if (activePath === null) {
+    return workspace
+  }
+  const index = workspace.tabs.findIndex((tab) => tab.path === activePath)
+  // Past an end, the index is clamped back to where the tab already is.
+  return moveTabInWorkspace(
+    workspace,
+    activePath,
+    direction === "left" ? index - 1 : index + 1
+  )
+}
+
+/** Whether the tab shown can move one place `direction`. */
+export function canMoveActiveTab(
+  workspace: RepositoryWorkspace,
+  direction: TabDirection
+): boolean {
+  return moveActiveTab(workspace, direction) !== workspace
+}

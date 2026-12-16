@@ -148,6 +148,11 @@ function tauriCommand({
   }
 }
 
-function acceleratorOf({ letter, shift }: MenuBarShortcut): string {
-  return shift ? `CmdOrCtrl+Shift+${letter}` : `CmdOrCtrl+${letter}`
+function acceleratorOf({ letter, shift, alt }: MenuBarShortcut): string {
+  return [
+    "CmdOrCtrl",
+    ...(alt === true ? ["Alt"] : []),
+    ...(shift ? ["Shift"] : []),
+    letter,
+  ].join("+")
 }

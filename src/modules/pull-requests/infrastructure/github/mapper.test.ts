@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  allowedMethodsFromDto,
   checkFromRunDto,
   checkFromStatusDto,
   mergeabilityFromDto,
@@ -233,6 +234,26 @@ describe("pullRequestFileFromDto", () => {
         patch: "garbage",
       })
     ).toThrow(MalformedAnswer)
+  })
+})
+
+describe("allowedMethodsFromDto", () => {
+  it("reads each method the settings name", () => {
+    expect(
+      allowedMethodsFromDto({
+        allow_merge_commit: false,
+        allow_squash_merge: true,
+        allow_rebase_merge: false,
+      })
+    ).toEqual({ merge: false, squash: true, rebase: false })
+  })
+
+  it("takes a method the settings do not name as allowed", () => {
+    expect(allowedMethodsFromDto({ allow_rebase_merge: false })).toEqual({
+      merge: true,
+      squash: true,
+      rebase: false,
+    })
   })
 })
 

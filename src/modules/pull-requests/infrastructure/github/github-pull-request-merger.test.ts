@@ -57,10 +57,10 @@ function mergerOn(options: FakeGitHubOptions = {}, tokens = signedIn) {
 }
 
 describePullRequestMergerContract(() => ({
-  merger: mergerOn({ allowSquashMerge: false }).merger,
+  merger: mergerOn({ allowSquashMerge: false, allowRebaseMerge: false }).merger,
   settings: {
     repository: REPOSITORY,
-    allowed: { merge: true, squash: false },
+    allowed: { merge: true, squash: false, rebase: false },
   },
   mergeable: { repository: REPOSITORY, request: SIDEBAR },
   conflicting: { repository: REPOSITORY, request: request(8) },
@@ -106,6 +106,35 @@ describe("GitHubPullRequestMerger", () => {
         body: null,
       },
     ])
+  })
+
+  it("rebases with no message, GitHub having no commit to word", async () => {
+    const { github, merger } = mergerOn()
+
+    expect(
+      await merger.merge(REPOSITORY, {
+        number: fixture(parsePullRequestNumber(7)),
+        expectedHead: fixture(parseCommitSha(fakeSha(7))),
+        method: "rebase",
+        deleteSourceBranch: null,
+      })
+    ).toEqual({ ok: true, value: { sha: fakeSha(1007), sourceBranch: "kept" } })
+    expect(github.requests.map(({ body }) => body)).toEqual([
+      { merge_method: "rebase", sha: fakeSha(7) },
+    ])
+  })
+
+  it("refuses a rebase the repository disables", async () => {
+    const { merger } = mergerOn({ allowRebaseMerge: false })
+
+    expect(
+      await merger.merge(REPOSITORY, {
+        number: fixture(parsePullRequestNumber(7)),
+        expectedHead: fixture(parseCommitSha(fakeSha(7))),
+        method: "rebase",
+        deleteSourceBranch: null,
+      })
+    ).toMatchObject({ ok: false, error: { kind: "method-not-allowed" } })
   })
 
   it("escapes each part of the branch name in the URL", async () => {
@@ -161,12 +190,21 @@ describe("GitHubPullRequestMerger", () => {
     })
   })
 
-  it("takes both methods as allowed when GitHub does not say", async () => {
+  it("takes every method as allowed when GitHub does not say", async () => {
     const { merger } = mergerOn()
 
     expect(await merger.allowedMethods(REPOSITORY)).toEqual({
       merge: true,
       squash: true,
+      rebase: true,
+    })
+  })
+
+  it("reads a rebase the repository disables", async () => {
+    const { merger } = mergerOn({ allowRebaseMerge: false })
+
+    expect(await merger.allowedMethods(REPOSITORY)).toMatchObject({
+      rebase: false,
     })
   })
 

@@ -286,6 +286,7 @@ export function allowedMethodsFromDto(
   return {
     merge: dto.allow_merge_commit ?? true,
     squash: dto.allow_squash_merge ?? true,
+    rebase: dto.allow_rebase_merge ?? true,
   }
 }
 

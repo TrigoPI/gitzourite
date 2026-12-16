@@ -9,6 +9,7 @@ import {
 import type {
   AllowedMergeMethods,
   MergedPullRequest,
+  MergeMethod,
   MergeRefusal,
   MergeRequest,
 } from "../../domain/merge"
@@ -22,6 +23,13 @@ import {
   scenarioNamed,
   type MockPullRequestSeed,
 } from "./mock-pull-request-seed"
+
+/** GitHub's words when a repository's settings disable a method. */
+const DISALLOWED_METHOD_DETAILS: Readonly<Record<MergeMethod, string>> = {
+  merge: "Merge commits are not allowed on this repository.",
+  squash: "Squash merges are not allowed on this repository.",
+  rebase: "Rebase merges are not allowed on this repository.",
+}
 
 /** A pull request on the fictional GitHub, as merges change it. */
 interface MockPullRequest extends MockPullRequestSeed {
@@ -151,10 +159,7 @@ export class MockGitHub {
     if (!this.repository(repository).allowed[request.method]) {
       return {
         kind: "method-not-allowed",
-        details:
-          request.method === "merge"
-            ? "Merge commits are not allowed on this repository."
-            : "Squash merges are not allowed on this repository.",
+        details: DISALLOWED_METHOD_DETAILS[request.method],
       }
     }
     if (pullRequest.movesOnMerge && !pullRequest.moved) {

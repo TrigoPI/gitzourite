@@ -148,6 +148,14 @@ const REPOSITORY_MENU: MenuBarMenu = {
         shortcut: { letter: "P", shift: true },
         run: vi.fn(),
       },
+      {
+        kind: "command",
+        id: "move-tab-left",
+        label: "Déplacer l’onglet à gauche",
+        enabled: true,
+        shortcut: { letter: "Left", shift: true, alt: true },
+        run: vi.fn(),
+      },
     ],
   ],
 }
@@ -178,6 +186,10 @@ describe("TauriMenuBar", () => {
             enabled: true,
             checked: true,
             accelerator: "CmdOrCtrl+Shift+P",
+          },
+          {
+            text: "Déplacer l’onglet à gauche",
+            accelerator: "CmdOrCtrl+Alt+Shift+Left",
           },
         ],
       },

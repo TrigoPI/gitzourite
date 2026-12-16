@@ -184,6 +184,8 @@ function mergedText(method: MergeMethod, number: number, t: Translate): string {
       return t("mergeDialog.outcome.merged", { number })
     case "squash":
       return t("mergeDialog.outcome.squashed", { number })
+    case "rebase":
+      return t("mergeDialog.outcome.rebased", { number })
     default:
       return assertNever(method)
   }

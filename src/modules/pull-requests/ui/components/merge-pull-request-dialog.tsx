@@ -42,8 +42,11 @@ import {
   canDeleteSourceBranch,
   chosenMergeMethod,
   editedMergeMessage,
+  isWordedMergeMethod,
+  MERGE_METHODS,
   mergeRequestOf,
   type AllowedMergeMethods,
+  type MergeChoice,
   type MergeMessage,
   type MergeMessageEdits,
   type MergeMethod,
@@ -57,9 +60,6 @@ import { useAllowedMergeMethods } from "../hooks/use-merge-pull-request"
 import { GatewayDetails } from "./gateway-details"
 
 type Translate = TFunction<"pullRequests">
-
-/** Every method the dialog lists, in its order. */
-const METHODS: readonly MergeMethod[] = ["merge", "squash"]
 
 const UNTOUCHED: MergeMessageEdits = { title: null, body: null }
 
@@ -81,9 +81,10 @@ interface MergePullRequestDialogProps {
 }
 
 /**
- * Merges a pull request on GitHub: as a merge commit or a squash (those
- * the repository disallows greyed), with an editable message, and the
- * remote branch deleted only when asked. While GitHub works the dialog can
+ * Merges a pull request on GitHub: as a merge commit, a squash or a rebase
+ * (those the repository disallows greyed), starting on the method it was
+ * opened with; with an editable message for the two that write a commit,
+ * and the remote branch deleted only when asked. While GitHub works the dialog can
  * be neither sent again nor closed; a refusal or a failure stays in it,
  * in words, with GitHub's own folded beneath.
  */
@@ -156,22 +157,17 @@ function MergeForm({
   const { t } = useTranslation("pullRequests")
   const { pullRequest } = start
   const allowed = useAllowedMergeMethods(start.target)
-  const [picked, setPicked] = useState<MergeMethod | null>(null)
+  // The method it was opened on stands for a pick: one the repository
+  // disallows falls back to the preferred one, as a pick does.
+  const [picked, setPicked] = useState<MergeMethod | null>(start.method)
   const [edits, setEdits] = useState(UNTOUCHED)
   const [deleteBranch, setDeleteBranch] = useState(false)
 
   const method =
     allowed.data === undefined ? null : chosenMergeMethod(picked, allowed.data)
-  const message =
-    method === null ? null : editedMergeMessage(pullRequest, method, edits)
-  const request =
-    method === null || message === null
-      ? null
-      : mergeRequestOf(pullRequest, {
-          method,
-          message,
-          deleteSourceBranch: deleteBranch,
-        })
+  const choice =
+    method === null ? null : choiceOf(pullRequest, method, edits, deleteBranch)
+  const request = choice === null ? null : mergeRequestOf(pullRequest, choice)
   // Its branch moved: what would be merged is not what was reviewed.
   const headMoved = refusal?.kind === "head-moved"
   const send = () => {
@@ -209,9 +205,9 @@ function MergeForm({
         }}
         onPick={setPicked}
       />
-      {message !== null && (
+      {choice !== null && choice.method !== "rebase" && (
         <MessageFields
-          message={message}
+          message={choice.message}
           titleEmpty={request?.ok === false}
           disabled={running}
           onEdit={(edit) => {
@@ -257,6 +253,26 @@ function MergeForm({
   )
 }
 
+/**
+ * What the form would send: a method that writes a commit carries the
+ * message as shown; a rebase carries none, its edits left aside for a
+ * switch back.
+ */
+function choiceOf(
+  pullRequest: PullRequestDetail,
+  method: MergeMethod,
+  edits: MergeMessageEdits,
+  deleteSourceBranch: boolean
+): MergeChoice {
+  return isWordedMergeMethod(method)
+    ? {
+        method,
+        message: editedMergeMessage(pullRequest, method, edits),
+        deleteSourceBranch,
+      }
+    : { method, deleteSourceBranch }
+}
+
 /** The confirm button, naming what it does. */
 function submitText(
   method: MergeMethod | null,
@@ -269,6 +285,8 @@ function submitText(
       return t("mergeDialog.submit.merge", { number })
     case "squash":
       return t("mergeDialog.submit.squash", { number })
+    case "rebase":
+      return t("mergeDialog.submit.rebase", { number })
     default:
       return assertNever(method)
   }
@@ -283,7 +301,7 @@ interface MethodChoiceProps {
   readonly onPick: (method: MergeMethod) => void
 }
 
-/** Merge commit or squash; those the repository disallows greyed. */
+/** Merge commit, squash or rebase; those the repository disallows greyed. */
 function MethodChoice({
   allowed,
   failure,
@@ -313,7 +331,7 @@ function MethodChoice({
         aria-label={t("mergeDialog.readingMethods")}
         className="flex flex-col gap-2"
       >
-        {METHODS.map((kind) => (
+        {MERGE_METHODS.map((kind) => (
           <Skeleton key={kind} className="h-9 w-full" />
         ))}
       </div>
@@ -338,13 +356,13 @@ function MethodChoice({
         aria-labelledby={legendId}
         value={method}
         onValueChange={(value) => {
-          const kind = METHODS.find((candidate) => candidate === value)
+          const kind = MERGE_METHODS.find((candidate) => candidate === value)
           if (kind !== undefined) {
             onPick(kind)
           }
         }}
       >
-        {METHODS.map((kind) => (
+        {MERGE_METHODS.map((kind) => (
           <MethodOption key={kind} method={kind} allowed={allowed[kind]} />
         ))}
       </RadioGroup>
@@ -386,6 +404,8 @@ function methodName(method: MergeMethod, t: Translate): string {
       return t("mergeDialog.methods.merge")
     case "squash":
       return t("mergeDialog.methods.squash")
+    case "rebase":
+      return t("mergeDialog.methods.rebase")
     default:
       return assertNever(method)
   }
@@ -397,6 +417,8 @@ function methodHint(method: MergeMethod, t: Translate): string {
       return t("mergeDialog.methods.mergeHint")
     case "squash":
       return t("mergeDialog.methods.squashHint")
+    case "rebase":
+      return t("mergeDialog.methods.rebaseHint")
     default:
       return assertNever(method)
   }

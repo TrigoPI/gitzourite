@@ -56,7 +56,10 @@ const OTHER_HEAD = (await requestFor(github, NOMINAL, 47)).expectedHead
 
 describePullRequestMergerContract(() => ({
   merger: merger(new MockGitHub()),
-  settings: { repository: CONFLICT, allowed: { merge: false, squash: true } },
+  settings: {
+    repository: CONFLICT,
+    allowed: { merge: false, squash: true, rebase: false },
+  },
   mergeable: { repository: NOMINAL, request: SIDEBAR },
   conflicting: { repository: NOMINAL, request: CONFLICTING },
   guarded: { repository: NOMINAL, request: GUARDED },
@@ -87,6 +90,35 @@ describe("MockPullRequestMerger", () => {
       instantClock
     ).openPullRequests(NOMINAL)
     expect(open.map(({ number }) => number)).not.toContain(48)
+  })
+
+  it("rebases where the repository allows it, refuses it where not", async () => {
+    const world = new MockGitHub()
+    const sidebar = await requestFor(world, NOMINAL, 48)
+
+    expect(
+      await merger(world).merge(NOMINAL, {
+        number: sidebar.number,
+        expectedHead: sidebar.expectedHead,
+        method: "rebase",
+        deleteSourceBranch: null,
+      })
+    ).toMatchObject({ ok: true, value: { sourceBranch: "kept" } })
+    const tabs = await requestFor(world, CONFLICT, 11)
+    expect(
+      await merger(world).merge(CONFLICT, {
+        number: tabs.number,
+        expectedHead: tabs.expectedHead,
+        method: "rebase",
+        deleteSourceBranch: null,
+      })
+    ).toEqual({
+      ok: false,
+      error: {
+        kind: "method-not-allowed",
+        details: "Rebase merges are not allowed on this repository.",
+      },
+    })
   })
 
   it("refuses to merge a pull request twice", async () => {

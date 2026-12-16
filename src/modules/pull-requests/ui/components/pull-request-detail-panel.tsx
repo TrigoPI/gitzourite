@@ -3,7 +3,6 @@ import {
   CircleDotIcon,
   CircleXIcon,
   ExternalLinkIcon,
-  GitMergeIcon,
   LoaderIcon,
   type LucideIcon,
 } from "lucide-react"
@@ -15,7 +14,6 @@ import { TruncatedText } from "@/shared/ui/components/truncated-text"
 import { Button } from "@/shared/ui/components/ui/button"
 import { Separator } from "@/shared/ui/components/ui/separator"
 import { Skeleton } from "@/shared/ui/components/ui/skeleton"
-import { Spinner } from "@/shared/ui/components/ui/spinner"
 import { cn } from "@/shared/ui/lib/utils"
 
 import type { PullRequestFile } from "../../domain/changes"
@@ -26,7 +24,6 @@ import {
   type PullRequestDetail,
 } from "../../domain/pull-request"
 import { reviewerStatuses, rollUpReviews } from "../../domain/reviews"
-import { useMergeActions } from "../hooks/use-merge-actions"
 import { useOpenPullRequest } from "../hooks/use-open-pull-request"
 import type { PullRequestShown } from "../hooks/use-pull-request-target"
 import {
@@ -37,6 +34,7 @@ import {
   type PullRequestTarget,
 } from "../hooks/use-pull-requests"
 import { ExternalLink } from "./external-link"
+import { MergeButton } from "./merge-button"
 import { PartFailure } from "./read-failure"
 import { CheckStateIcon, FileStatusIcon, VerdictIcon } from "./status-icons"
 
@@ -188,37 +186,6 @@ function MergeSection({
       </p>
       <MergeButton target={target} detail={detail} />
     </PanelPart>
-  )
-}
-
-/**
- * Opens the merge dialog while GitHub would merge it; greyed otherwise,
- * the section's words above saying why.
- */
-function MergeButton({
-  target,
-  detail,
-}: {
-  readonly target: PullRequestTarget
-  readonly detail: PullRequestDetail
-}) {
-  const { t } = useTranslation("pullRequests")
-  const { startMerge, merging } = useMergeActions()
-  const mergeable = detail.state === "open" && canMerge(detail.mergeability)
-  return (
-    // One element whatever the state, so the keyboard comes back to it
-    // after a merge greys it.
-    <Button
-      className="self-start"
-      disabled={!mergeable || merging}
-      focusableWhenDisabled
-      onClick={(event) => {
-        startMerge({ target, pullRequest: detail }, event.currentTarget)
-      }}
-    >
-      {merging ? <Spinner aria-hidden /> : <GitMergeIcon />}
-      {t("mergeButton.label")}
-    </Button>
   )
 }
 
