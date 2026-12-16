@@ -58,7 +58,10 @@ export function ScreenDetailPanel({
           // Focusable by a click only: a click on its text, which nothing
           // inside takes, leaves the focus in the panel, so Escape closes it.
           tabIndex={-1}
-          className="flex h-full flex-col text-sm outline-none"
+          // Slides in when the panel opens. Mounted once per opening, so
+          // the animation does not replay from one commit to the next, and
+          // it is skipped when the system asks for reduced motion.
+          className="flex h-full flex-col text-sm outline-none motion-safe:animate-in motion-safe:duration-200 motion-safe:ease-out motion-safe:fade-in-0 motion-safe:slide-in-from-right-8"
           onKeyDown={(event) => {
             if (closesPanel(event)) {
               // The window-wide Escape of a diff shown beside the panel
