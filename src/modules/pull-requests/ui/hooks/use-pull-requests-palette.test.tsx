@@ -14,7 +14,7 @@ import { MockGitHub } from "../../infrastructure/mock/mock-github"
 import { MockGitHubAccount } from "../../infrastructure/mock/mock-github-account"
 import { MockPullRequestHost } from "../../infrastructure/mock/mock-pull-request-host"
 
-const { gitzourite, brouillon } = MOCK_REPOSITORIES
+const { gitzourite, brouillon, canopee } = MOCK_REPOSITORIES
 
 /** The account's mocks, on a fictional GitHub signed in as `options` say. */
 function signedInAs(options: {
@@ -124,6 +124,58 @@ describe("usePullRequestsPalette", () => {
     expect(
       await screen.findByRole("dialog", { name: "Merger la pull request #48" })
     ).toBeInTheDocument()
+  })
+
+  it("merges on each method the repository allows", async () => {
+    renderWithPullRequests(canopee, {
+      path: pullRequestAddress(canopee.path, 11),
+    })
+    await screen.findByRole("button", { name: "Merger…" })
+    const palette = await openPalette()
+
+    const squash = await within(palette).findByRole("option", {
+      name: "Squasher et merger la pull request #11",
+    })
+    // canopee allows squash merges only.
+    expect(
+      within(palette).queryByRole("option", {
+        name: "Rebaser et merger la pull request #11",
+      })
+    ).not.toBeInTheDocument()
+    expect(
+      within(palette).queryByRole("option", {
+        name: "Merger la pull request #11 avec un merge commit",
+      })
+    ).not.toBeInTheDocument()
+    await userEvent.click(squash)
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Merger la pull request #11",
+    })
+    expect(
+      await within(dialog).findByRole("radio", { name: "Squash" })
+    ).toBeChecked()
+  })
+
+  it("opens the dialog on a rebase from the palette", async () => {
+    renderWithPullRequests(gitzourite, {
+      path: pullRequestAddress(gitzourite.path, 48),
+    })
+    await screen.findByRole("button", { name: "Merger…" })
+    const palette = await openPalette()
+
+    await userEvent.click(
+      await within(palette).findByRole("option", {
+        name: "Rebaser et merger la pull request #48",
+      })
+    )
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Merger la pull request #48",
+    })
+    expect(
+      await within(dialog).findByRole("radio", { name: "Rebase" })
+    ).toBeChecked()
   })
 
   it("offers no merge of a pull request GitHub would refuse", async () => {

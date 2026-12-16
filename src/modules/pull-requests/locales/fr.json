@@ -36,6 +36,11 @@
     "refresh": "Actualiser les pull requests",
     "open": "Ouvrir la pull request #{{number}} : {{title}}",
     "merge": "Merger la pull request #{{number}}",
+    "mergeWith": {
+      "merge": "Merger la pull request #{{number}} avec un merge commit",
+      "squash": "Squasher et merger la pull request #{{number}}",
+      "rebase": "Rebaser et merger la pull request #{{number}}"
+    },
     "connect": "Se connecter à GitHub",
     "replaceToken": "Remplacer le jeton GitHub enregistré",
     "forgetToken": "Oublier le jeton GitHub enregistré"
@@ -155,7 +160,13 @@
     "goneTitle": "Fichier retiré de la pull request"
   },
   "mergeButton": {
-    "label": "Merger…"
+    "label": "Merger…",
+    "methods": "Méthodes de merge",
+    "method": {
+      "merge": "Merge commit…",
+      "squash": "Squash…",
+      "rebase": "Rebase…"
+    }
   },
   "mergeDialog": {
     "title": "Merger la pull request #{{number}}",
@@ -165,7 +176,9 @@
       "merge": "Merge commit",
       "mergeHint": "Commit de merge sur GitHub",
       "squash": "Squash",
-      "squashHint": "Un seul commit sur la cible"
+      "squashHint": "Un seul commit sur la cible",
+      "rebase": "Rebase",
+      "rebaseHint": "Les commits rejoués un à un sur la cible"
     },
     "methodDisallowed": "Désactivé sur GitHub.",
     "readingMethods": "Lecture des méthodes autorisées…",
@@ -183,7 +196,8 @@
     "submitting": "Merge de #{{number}}…",
     "submit": {
       "merge": "Merger #{{number}}",
-      "squash": "Squasher et merger #{{number}}"
+      "squash": "Squasher et merger #{{number}}",
+      "rebase": "Rebaser et merger #{{number}}"
     },
     "failed": "La pull request n’a pas pu être mergée.",
     "refusal": {
@@ -195,6 +209,7 @@
     "outcome": {
       "merged": "Pull request #{{number}} mergée avec un merge commit.",
       "squashed": "Pull request #{{number}} squashée et mergée.",
+      "rebased": "Pull request #{{number}} rebasée et mergée.",
       "fetch": "Faites un fetch pour le voir.",
       "branchKept": "{{branch}} n’a pas pu être supprimée sur GitHub."
     }

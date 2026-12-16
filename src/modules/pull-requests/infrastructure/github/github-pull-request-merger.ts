@@ -13,6 +13,7 @@ import type { GitHubRepository } from "../../domain/github-repository"
 import type {
   AllowedMergeMethods,
   MergedPullRequest,
+  MergeLanding,
   MergeRefusal,
   MergeRequest,
   SourceBranchFate,
@@ -63,8 +64,7 @@ export class GitHubPullRequestMerger implements PullRequestMerger {
       "PUT",
       `${pullRequestPath(repository, request.number)}/merge`,
       {
-        commit_title: request.message.title,
-        commit_message: request.message.body,
+        ...messageFieldsOf(request),
         merge_method: request.method,
         // GitHub refuses with 409 if the head moved since the user saw it.
         sha: request.expectedHead,
@@ -91,6 +91,21 @@ export class GitHubPullRequestMerger implements PullRequestMerger {
         : await deleteBranch(session, repository, request.deleteSourceBranch)
     return succeed({ sha, sourceBranch })
   }
+}
+
+/**
+ * The commit's message, for a method that writes one; a rebase sends none,
+ * GitHub having no commit of its own to word for it.
+ */
+function messageFieldsOf(
+  landing: MergeLanding
+): Readonly<Partial<Record<"commit_title" | "commit_message", string>>> {
+  return landing.method === "rebase"
+    ? {}
+    : {
+        commit_title: landing.message.title,
+        commit_message: landing.message.body,
+      }
 }
 
 /**

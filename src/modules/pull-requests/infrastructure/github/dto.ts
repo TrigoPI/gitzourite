@@ -131,6 +131,7 @@ export type PullRequestFileDto = z.infer<typeof pullRequestFileDto>
 export const repositorySettingsDto = z.object({
   allow_merge_commit: z.boolean().optional(),
   allow_squash_merge: z.boolean().optional(),
+  allow_rebase_merge: z.boolean().optional(),
 })
 
 export type RepositorySettingsDto = z.infer<typeof repositorySettingsDto>

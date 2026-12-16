@@ -74,6 +74,7 @@ export interface FakeGitHubOptions {
   /** What the repository's settings allow. */
   readonly allowMergeCommit?: boolean
   readonly allowSquashMerge?: boolean
+  readonly allowRebaseMerge?: boolean
   /** Replaces the answer to the requests whose path holds the key. */
   readonly overrides?: Readonly<Record<string, () => Response>>
 }
@@ -211,6 +212,9 @@ function merge(
   if (method === "squash" && options.allowSquashMerge === false) {
     return message(405, "Squash merges are not allowed on this repository.")
   }
+  if (method === "rebase" && options.allowRebaseMerge === false) {
+    return message(405, "Rebase merges are not allowed on this repository.")
+  }
   if (request.get("sha") !== pullRequest.headSha) {
     return message(
       409,
@@ -272,6 +276,9 @@ export function fakeGitHub(options: FakeGitHubOptions = {}): FakeGitHub {
         ...(options.allowSquashMerge === undefined
           ? {}
           : { allow_squash_merge: options.allowSquashMerge }),
+        ...(options.allowRebaseMerge === undefined
+          ? {}
+          : { allow_rebase_merge: options.allowRebaseMerge }),
       })
     }
     if (rest === "/pulls" && method === "GET") {

@@ -36,6 +36,11 @@
     "refresh": "Refresh the pull requests",
     "open": "Open pull request #{{number}}: {{title}}",
     "merge": "Merge pull request #{{number}}",
+    "mergeWith": {
+      "merge": "Merge pull request #{{number}} with a merge commit",
+      "squash": "Squash and merge pull request #{{number}}",
+      "rebase": "Rebase and merge pull request #{{number}}"
+    },
     "connect": "Connect to GitHub",
     "replaceToken": "Replace the saved GitHub token",
     "forgetToken": "Forget the saved GitHub token"
@@ -155,7 +160,13 @@
     "goneTitle": "File no longer in the pull request"
   },
   "mergeButton": {
-    "label": "Merge…"
+    "label": "Merge…",
+    "methods": "Merge methods",
+    "method": {
+      "merge": "Merge commit…",
+      "squash": "Squash…",
+      "rebase": "Rebase…"
+    }
   },
   "mergeDialog": {
     "title": "Merge pull request #{{number}}",
@@ -165,7 +176,9 @@
       "merge": "Merge commit",
       "mergeHint": "Merge commit on GitHub",
       "squash": "Squash",
-      "squashHint": "One commit on the target"
+      "squashHint": "One commit on the target",
+      "rebase": "Rebase",
+      "rebaseHint": "Commits replayed one by one onto the target"
     },
     "methodDisallowed": "Disabled on GitHub.",
     "readingMethods": "Reading the allowed methods…",
@@ -183,7 +196,8 @@
     "submitting": "Merging #{{number}}…",
     "submit": {
       "merge": "Merge #{{number}}",
-      "squash": "Squash and merge #{{number}}"
+      "squash": "Squash and merge #{{number}}",
+      "rebase": "Rebase and merge #{{number}}"
     },
     "failed": "The pull request could not be merged.",
     "refusal": {
@@ -195,6 +209,7 @@
     "outcome": {
       "merged": "Pull request #{{number}} merged with a merge commit.",
       "squashed": "Pull request #{{number}} squashed and merged.",
+      "rebased": "Pull request #{{number}} rebased and merged.",
       "fetch": "Fetch to see it.",
       "branchKept": "{{branch}} couldn’t be deleted on GitHub."
     }
