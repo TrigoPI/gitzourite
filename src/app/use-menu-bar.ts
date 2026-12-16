@@ -138,6 +138,7 @@ function useMenus(togglePalette: () => void): readonly MenuBarMenu[] {
       label: t("menuBar.menus.file"),
       sections: [
         [repositories.open, repositories.clone, repositories.recents],
+        [repositories.moveTabLeft, repositories.moveTabRight],
         // Both answer to Cmd+W: the window's turn comes with the last tab.
         [repositories.closeTab ?? system("close-window")],
       ],

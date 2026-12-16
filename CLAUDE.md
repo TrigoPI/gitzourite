@@ -7,7 +7,7 @@ The folder layout and the coding rules follow Feelbat's `canopee-client`, adapte
 ## Scope of V1
 
 - History: graph of every ref (local branches, remote branches, tags), paged, filterable; commit detail (message, author, parents, changed files) and a unified diff per file.
-- Repositories: open a local folder, clone from a URL, recent repositories, several repositories open as tabs.
+- Repositories: open a local folder, clone from a URL, recent repositories, several repositories open as tabs. The tabs are reordered by dragging one sideways (Escape puts it back) or from the keyboard (the palette's and the File menu's Move tab left/right, Cmd+Option+Shift+Left/Right), and the order is kept with the rest of the workspace.
 - Branches: checkout, create, delete (confirmed), fetch, push. In the sidebar, a remote's folders start closed and every section and folder says how many it holds. A branch with no upstream is pushed with `--set-upstream origin <branch>`. A rejected push may be retried with `--force-with-lease` only after an explicit confirmation naming the branch, and never on `main` or `master`.
 - Automatic fetch: every 60 s, the repository of the active tab is fetched silently (all remotes, with prune), only while the window is visible, never while another fetch runs nor without a remote. A failure says nothing and is not retried sooner; a success reads the branches and the graph again. The toolbar's Fetch shows it running.
 - Working copy: status, stage/unstage per file, stage all, commit (summary + description), amend the last commit. The state is re-read after each operation, when the window regains focus, on Refresh, and by a debounced file-system watcher on the working tree and `.git/`.

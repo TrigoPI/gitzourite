@@ -4,11 +4,14 @@ import { parseRepositoryPath, type RepositoryPath } from "./path"
 import type { KnownRepository } from "./repository"
 import {
   activeTab,
+  canMoveActiveTab,
   closeInWorkspace,
   createWorkspace,
   EMPTY_WORKSPACE,
   focusInWorkspace,
   forgetRecent,
+  moveActiveTab,
+  moveTabInWorkspace,
   openInWorkspace,
   RECENT_REPOSITORIES_LIMIT,
   recordRecent,
@@ -193,5 +196,91 @@ describe("createWorkspace", () => {
     expect(new Set(workspace.recents.map((recent) => recent.path)).size).toBe(
       RECENT_REPOSITORIES_LIMIT
     )
+  })
+})
+
+function tabNames(workspace: RepositoryWorkspace): readonly string[] {
+  return workspace.tabs.map((tab) => tab.name)
+}
+
+describe("moveTabInWorkspace", () => {
+  const workspace = withTabs(["canopee", "lanterne", "gitzourite"], "canopee")
+
+  it("moves a tab to the right, the others keeping their order", () => {
+    const moved = moveTabInWorkspace(workspace, pathOf("canopee"), 2)
+
+    expect(tabNames(moved)).toEqual(["lanterne", "gitzourite", "canopee"])
+  })
+
+  it("moves a tab to the left", () => {
+    const moved = moveTabInWorkspace(workspace, pathOf("gitzourite"), 0)
+
+    expect(tabNames(moved)).toEqual(["gitzourite", "canopee", "lanterne"])
+  })
+
+  it("keeps the tab shown and the recents", () => {
+    const moved = moveTabInWorkspace(
+      { ...workspace, recents: [known("canopee")] },
+      pathOf("lanterne"),
+      0
+    )
+
+    expect(moved.activePath).toBe(pathOf("canopee"))
+    expect(moved.recents).toEqual([known("canopee")])
+  })
+
+  it("takes an index past either end as that end", () => {
+    expect(
+      tabNames(moveTabInWorkspace(workspace, pathOf("canopee"), 99))
+    ).toEqual(["lanterne", "gitzourite", "canopee"])
+    expect(
+      tabNames(moveTabInWorkspace(workspace, pathOf("gitzourite"), -3))
+    ).toEqual(["gitzourite", "canopee", "lanterne"])
+  })
+
+  it("changes nothing for a tab already there, or a path with no tab", () => {
+    expect(moveTabInWorkspace(workspace, pathOf("lanterne"), 1)).toBe(workspace)
+    expect(moveTabInWorkspace(workspace, pathOf("ailleurs"), 0)).toBe(workspace)
+  })
+})
+
+describe("moveActiveTab", () => {
+  it("moves the tab shown one place either way", () => {
+    const workspace = withTabs(
+      ["canopee", "lanterne", "gitzourite"],
+      "lanterne"
+    )
+
+    expect(tabNames(moveActiveTab(workspace, "left"))).toEqual([
+      "lanterne",
+      "canopee",
+      "gitzourite",
+    ])
+    expect(tabNames(moveActiveTab(workspace, "right"))).toEqual([
+      "canopee",
+      "gitzourite",
+      "lanterne",
+    ])
+  })
+
+  it("changes nothing at an end, nor with no tab shown", () => {
+    const first = withTabs(["canopee", "lanterne"], "canopee")
+    const last = withTabs(["canopee", "lanterne"], "lanterne")
+
+    expect(moveActiveTab(first, "left")).toBe(first)
+    expect(moveActiveTab(last, "right")).toBe(last)
+    expect(moveActiveTab(EMPTY_WORKSPACE, "right")).toBe(EMPTY_WORKSPACE)
+  })
+})
+
+describe("canMoveActiveTab", () => {
+  it("says which ways the tab shown can move", () => {
+    const first = withTabs(["canopee", "lanterne"], "canopee")
+    const only = withTabs(["canopee"], "canopee")
+
+    expect(canMoveActiveTab(first, "left")).toBe(false)
+    expect(canMoveActiveTab(first, "right")).toBe(true)
+    expect(canMoveActiveTab(only, "right")).toBe(false)
+    expect(canMoveActiveTab(EMPTY_WORKSPACE, "left")).toBe(false)
   })
 })

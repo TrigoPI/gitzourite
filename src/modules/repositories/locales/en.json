@@ -6,7 +6,9 @@
     "openRecent": "Open {{name}}",
     "clone": "Clone a repository",
     "cloneEllipsis": "Clone a repository…",
-    "closeTab": "Close tab"
+    "closeTab": "Close tab",
+    "moveTabLeft": "Move tab left",
+    "moveTabRight": "Move tab right"
   },
   "tabs": {
     "label": "Open repositories",

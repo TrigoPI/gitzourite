@@ -1,29 +1,59 @@
 import {
+  ArrowLeftToLineIcon,
+  ArrowRightToLineIcon,
   FolderDownIcon,
   FolderOpenIcon,
   HistoryIcon,
   XIcon,
+  type LucideIcon,
 } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 import type { PaletteCommand, PaletteSection } from "@/shared/ui/module"
 
+import {
+  canMoveActiveTab,
+  EMPTY_WORKSPACE,
+  type TabDirection,
+} from "../../domain/workspace"
 import { useStartClone } from "./use-start-clone"
 import {
   useCloseRepository,
+  useMoveActiveTab,
   useOpenRepository,
   useWorkspace,
 } from "./use-workspace"
 
+interface TabMove {
+  readonly direction: TabDirection
+  readonly label: "actions.moveTabLeft" | "actions.moveTabRight"
+  readonly icon: LucideIcon
+}
+
+const TAB_MOVES: readonly TabMove[] = [
+  {
+    direction: "left",
+    label: "actions.moveTabLeft",
+    icon: ArrowLeftToLineIcon,
+  },
+  {
+    direction: "right",
+    label: "actions.moveTabRight",
+    icon: ArrowRightToLineIcon,
+  },
+]
+
 /**
  * The palette's repository entries: open one, clone one, open each recent,
- * and close the tab shown. Cmd+O and Cmd+W run the first and the last.
+ * move the tab shown either way it can go, and close it. Cmd+O and Cmd+W
+ * run the first and the last.
  */
 export function useRepositoryPalette(): PaletteSection {
   const { t } = useTranslation("repositories")
   const workspace = useWorkspace()
   const open = useOpenRepository()
   const close = useCloseRepository()
+  const moveActiveTab = useMoveActiveTab()
   const startClone = useStartClone()
 
   // An open already running owns the picker: a second one would stack.
@@ -58,7 +88,18 @@ export function useRepositoryPalette(): PaletteSection {
       },
     })
   )
-  const activePath = workspace.data?.activePath ?? null
+  const current = workspace.data ?? EMPTY_WORKSPACE
+  const moveCommands = TAB_MOVES.filter(({ direction }) =>
+    canMoveActiveTab(current, direction)
+  ).map(({ direction, label, icon }): PaletteCommand => ({
+    id: `repositories:move-tab-${direction}`,
+    label: t(label),
+    icon,
+    run: () => {
+      moveActiveTab(direction)
+    },
+  }))
+  const activePath = current.activePath
   const closeCommands: readonly PaletteCommand[] =
     activePath === null
       ? []
@@ -76,6 +117,12 @@ export function useRepositoryPalette(): PaletteSection {
 
   return {
     heading: t("palette.heading"),
-    commands: [openCommand, cloneCommand, ...recents, ...closeCommands],
+    commands: [
+      openCommand,
+      cloneCommand,
+      ...recents,
+      ...moveCommands,
+      ...closeCommands,
+    ],
   }
 }

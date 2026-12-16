@@ -39,7 +39,10 @@ import {
   EMPTY_WORKSPACE,
   focusInWorkspace,
   forgetRecent,
+  moveActiveTab,
+  moveTabInWorkspace,
   type RepositoryWorkspace,
+  type TabDirection,
 } from "../../domain/workspace"
 import type { WorktreeRequest } from "../../domain/worktree"
 import { repositoriesKeys } from "./query-keys"
@@ -237,6 +240,28 @@ export function useCloseRepository(): (path: RepositoryPath) => void {
   return (path) => {
     updateWorkspace((workspace) => closeInWorkspace(workspace, path))
     queryClient.removeQueries({ queryKey: repositoriesKeys.repository(path) })
+  }
+}
+
+/**
+ * Moves a tab to another place among the tabs. The new order shows at once,
+ * before it is kept, so a dropped tab never jumps back meanwhile.
+ */
+export function useMoveRepositoryTab(): (
+  path: RepositoryPath,
+  toIndex: number
+) => void {
+  const updateWorkspace = useUpdateWorkspace()
+  return (path, toIndex) => {
+    updateWorkspace((workspace) => moveTabInWorkspace(workspace, path, toIndex))
+  }
+}
+
+/** Moves the tab shown one place to the left or the right. */
+export function useMoveActiveTab(): (direction: TabDirection) => void {
+  const updateWorkspace = useUpdateWorkspace()
+  return (direction) => {
+    updateWorkspace((workspace) => moveActiveTab(workspace, direction))
   }
 }
 
